@@ -62,6 +62,10 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history: the phase gates check that each area's test commit
+          # came before its implementation ("red-then-green visible in git log").
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
