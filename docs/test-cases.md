@@ -149,6 +149,9 @@ All requests use `/api/v1`. "Signed in as A" = A's auth cookie. Errors must use 
 | API-THR-06 | Failed logins to one account from many addresses | Refused after the per-account limit, case-insensitive (F-01) | P0 | Pass 2026-11-30 |
 | API-THR-07 | Wrong current password on change-password, repeated | 429 after the per-user limit; other users unaffected (F-10) | P1 | Pass 2026-11-30 |
 | API-THR-08 | Wrong current password on change-email, repeated | 429 after the per-user limit (F-10) | P1 | Pass 2026-11-30 |
+| API-SEC-01 | Any API response | nosniff, X-Frame-Options DENY, Referrer-Policy, HSTS and `default-src 'none'` CSP (F-16) | P2 | Pass 2026-11-30 |
+| API-SEC-02 | Any API response | No `X-Powered-By` (F-16) | P2 | Pass 2026-11-30 |
+| API-SEC-03 | API responses, including errors | `Cache-Control: no-store` (F-06) | P2 | Pass 2026-11-30 |
 | API-CRON-01 | `POST /internal/reminders/run` with the right secret | 200; the digests go out and the counts come back | P0 | Pass 2026-11-02 |
 | API-CRON-02 | No secret, or the wrong one | 401; nothing sent | P0 | Pass 2026-11-02 |
 | API-CRON-03 | `CRON_SECRET` not configured at all | 401 — it fails closed, rather than becoming open to everyone | P0 | Pass 2026-11-02 |
