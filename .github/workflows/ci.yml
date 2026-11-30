@@ -18,7 +18,28 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Read-only token: nothing in CI needs to write to the repository (F-21).
+permissions:
+  contents: read
+
 jobs:
+  # F-23. A Brevo SMTP key once reached the public history through an
+  # AI-tooling log. This scans every commit with gitleaks (pinned image) and
+  # the repo's own rules in .gitleaks.toml, so the next one fails the build
+  # instead of being found by someone else.
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: >
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.28.0
+          git /repo --config /repo/.gitleaks.toml
+          --gitleaks-ignore-path /repo/.gitleaksignore --redact --no-banner
+
   api:
     name: API — lint, unit, build, e2e
     runs-on: ubuntu-latest

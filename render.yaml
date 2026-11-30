@@ -86,8 +86,10 @@ services:
         value: smtp-relay.brevo.com
       - key: SMTP_PORT
         value: 587
+      # Set in the dashboard, like the key: a credential's username does not
+      # belong in a public file either (F-23).
       - key: SMTP_USER
-        value: c11764001@smtp-brevo.com
+        sync: false
       - key: SMTP_PASS           # the Brevo SMTP key
         sync: false
       - key: MAIL_FROM
