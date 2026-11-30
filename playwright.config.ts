@@ -73,6 +73,10 @@ export default defineConfig({
         // The limit itself is proved by API-THR-01..03, against an app built
         // with a low one on purpose.
         THROTTLE_AUTH_LIMIT: '100000',
+        // The per-account and per-user limits (F-01, F-10), for the same
+        // reason; API-THR-04..08 prove them.
+        THROTTLE_ACCOUNT_LIMIT: '100000',
+        THROTTLE_USER_LIMIT: '100000',
       },
     },
     {

@@ -1,5 +1,6 @@
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { Body, Controller, HttpCode, Patch, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, Patch, Post, UseGuards } from '@nestjs/common';
+import { UserThrottleGuard } from '../auth/auth-throttle.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { Public } from '../auth/public.decorator';
 import { ChangeEmailDto } from './dto/change-email.dto';
@@ -37,6 +38,7 @@ export class UsersController {
    * BR-15. Asks for a change; the address is not written until the link sent
    * to it is opened.
    */
+  @UseGuards(UserThrottleGuard)
   @Post('me/email')
   @HttpCode(202)
   @ApiOperation({ summary: 'Ask to change your email address' })

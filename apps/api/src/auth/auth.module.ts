@@ -5,6 +5,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { DatesModule } from '../common/dates/dates.module';
 import { UsersModule } from '../users/users.module';
+import { ACCOUNT_THROTTLER, AUTH_THROTTLER, USER_THROTTLER } from './auth-throttle.guard';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
@@ -24,10 +25,23 @@ type Duration = `${number}${'s' | 'm' | 'h' | 'd' | 'w'}`;
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => [
+        // Per client address (needs TRUST_PROXY_HOPS behind a proxy).
         {
-          name: 'auth',
+          name: AUTH_THROTTLER,
           ttl: config.getOrThrow<number>('THROTTLE_AUTH_TTL') * 1000,
           limit: config.getOrThrow<number>('THROTTLE_AUTH_LIMIT'),
+        },
+        // Per account, keyed by the email being signed in to (F-01).
+        {
+          name: ACCOUNT_THROTTLER,
+          ttl: config.getOrThrow<number>('THROTTLE_ACCOUNT_TTL') * 1000,
+          limit: config.getOrThrow<number>('THROTTLE_ACCOUNT_LIMIT'),
+        },
+        // Per signed-in user, on routes that check the current password (F-10).
+        {
+          name: USER_THROTTLER,
+          ttl: config.getOrThrow<number>('THROTTLE_USER_TTL') * 1000,
+          limit: config.getOrThrow<number>('THROTTLE_USER_LIMIT'),
         },
       ],
     }),

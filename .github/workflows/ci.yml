@@ -52,6 +52,9 @@ jobs:
       # with 429s on every push since 2026-11-02 (F-25).
       # throttling.e2e-spec.ts sets low limits for the cases that prove them.
       THROTTLE_AUTH_LIMIT: '100000'
+      # The per-account and per-user limits (F-01, F-10), for the same reason.
+      THROTTLE_ACCOUNT_LIMIT: '100000'
+      THROTTLE_USER_LIMIT: '100000'
       # Read by cron-endpoint.e2e-spec.ts. Test-only, like JWT_SECRET above;
       # without it the cron suite failed in CI (F-25).
       CRON_SECRET: ci-only-cron-secret
