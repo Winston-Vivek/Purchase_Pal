@@ -16,14 +16,6 @@ export class AttachmentRepository {
     });
   }
 
-  countForPurchase(purchaseId: string): Promise<number> {
-    return this.attachments.countBy({ purchaseId });
-  }
-
-  store(data: Partial<Attachment>): Promise<Attachment> {
-    return this.attachments.save(this.attachments.create(data));
-  }
-
   async remove(attachment: Attachment): Promise<void> {
     await this.attachments.remove(attachment);
   }

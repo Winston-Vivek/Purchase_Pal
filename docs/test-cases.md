@@ -228,6 +228,9 @@ Valid base body: `{ productName: "AirPods Pro (2nd generation)", category: "ELEC
 | API-ATT-12 | B: delete A's attachment | 404; file still there | P0 | Pass 2026-10-28 |
 | API-ATT-13 | DELETE own attachment | 204; row and file removed | P0 | Pass 2026-10-28 |
 | API-ATT-14 | Download without cookie | 401 | P0 | Pass 2026-10-28 |
+| API-ATT-15 | 8 parallel uploads to one purchase | Exactly 5 stored (201×5, 400×3), nothing orphaned on disk (F-15) | P1 | Pass 2026-11-30 |
+| API-ATT-16 | Uploads past the per-user storage quota (`RECEIPT_QUOTA_MB`) | 400 "storage is full", across purchases (F-15) | P1 | Pass 2026-11-30 |
+| API-ATT-17 | Parallel uploads near the quota | Never overshoot it (F-15) | P1 | Pass 2026-11-30 |
 
 ### 2.6 Service records (`service-records.e2e-spec.ts`) — US-07, BR-07
 

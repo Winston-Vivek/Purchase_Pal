@@ -47,14 +47,14 @@ describe('Receipt limits (e2e)', () => {
     await app.close();
   });
 
-  const newPurchase = async (): Promise<string> =>
-    (
-      await request(app.getHttpServer())
-        .post('/api/v1/purchases')
-        .set('Cookie', cookie)
-        .send({ productName: 'Phone', category: 'ELECTRONICS', purchaseDate: '2026-10-27', price: 1 })
-        .expect(201)
-    ).body.id;
+  const newPurchase = async (): Promise<string> => {
+    const created = await request(app.getHttpServer())
+      .post('/api/v1/purchases')
+      .set('Cookie', cookie)
+      .send({ productName: 'Phone', category: 'ELECTRONICS', purchaseDate: '2026-10-27', price: 1 })
+      .expect(201);
+    return (created.body as { id: string }).id;
+  };
 
   const upload = (purchaseId: string) =>
     request(app.getHttpServer())

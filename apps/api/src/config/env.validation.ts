@@ -217,6 +217,16 @@ export class EnvironmentVariables {
   @IsString()
   CRON_SECRET: string = '';
 
+  /**
+   * Total receipt storage per user, in MB (F-15). Without it one account
+   * could fill the API host's disk: purchases are unlimited, and each holds
+   * five 5 MB receipts.
+   */
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  RECEIPT_QUOTA_MB: number = 100;
+
   // ------------------------------------------------------------------ mail --
   // Defaults point at the Mailpit container in docker-compose, which catches
   // everything locally. Any SMTP provider works by changing these four.
