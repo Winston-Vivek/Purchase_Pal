@@ -76,6 +76,11 @@ export function collectTestNames(suiteName) {
     // A runner that prints anything before its report would otherwise make
     // this unparseable, and the gate would fail for a reason nobody could see.
     const raw = readFileSync(outFile, 'utf8');
+    // A runner that died before writing anything leaves an empty file (the
+    // Playwright suite redirects stdout into it); report that, do not crash.
+    if (!raw.includes('{')) {
+      return { available: false, reason: `${suiteName} produced an empty report (did it fail to start?)` };
+    }
     const report = JSON.parse(raw.slice(raw.indexOf('{')));
     const names = [];
 

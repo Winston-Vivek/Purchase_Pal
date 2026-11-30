@@ -201,6 +201,14 @@ function runGate(phaseId, quick) {
       continue;
     }
 
+    // CI has no browser and no running app, so Playwright cannot run there;
+    // it is run locally (npx playwright test). Said out loud rather than
+    // silently passed, and never skipped outside --ci.
+    if (ciMode && check.kind === 'test-ids' && check.suites?.every((suite) => suite === 'playwright')) {
+      console.log(`  ${SKIP} ${check.label} ${C.dim}(skipped in CI: needs a browser and the running app — run npx playwright test locally)${C.off}`);
+      continue;
+    }
+
     const handler = CHECKS[check.kind];
     if (!handler) {
       results.push({ ok: false, label: check.label, detail: `unknown check kind "${check.kind}"` });
@@ -266,6 +274,7 @@ function runPassedPhases() {
 
 const args = process.argv.slice(2);
 const quick = args.includes('--quick');
+const ciMode = args.includes('--ci');
 const phaseId = args.find((a) => !a.startsWith('--'));
 
 if (args.includes('--ci')) {
