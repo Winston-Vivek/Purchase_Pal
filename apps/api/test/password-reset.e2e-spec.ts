@@ -141,6 +141,25 @@ describe('Password reset (e2e)', () => {
       await login('An0therPassword').expect(401);
     });
 
+    it('API-AUTH-29 two resets with one token at the same moment: exactly one wins', async () => {
+      const token = await requestReset();
+
+      // F-02: the token was read, then marked used later, so both requests
+      // saw it unused and both set a password.
+      const results = await Promise.all([
+        reset(token, 'FirstPassw0rd'),
+        reset(token, 'SecondPassw0rd'),
+        reset(token, 'ThirdPassw0rd'),
+      ]);
+      const statuses = results.map((r) => r.status).sort();
+      expect(statuses).toEqual([200, 400, 400]);
+
+      const winner = ['FirstPassw0rd', 'SecondPassw0rd', 'ThirdPassw0rd'][
+        results.findIndex((r) => r.status === 200)
+      ] as string;
+      await login(winner).expect(200);
+    });
+
     it('API-AUTH-18 an expired token is refused', async () => {
       const token = await requestReset();
 
