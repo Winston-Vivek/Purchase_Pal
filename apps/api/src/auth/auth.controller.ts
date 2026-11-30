@@ -1,7 +1,7 @@
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { Body, Controller, Get, HttpCode, Patch, Post, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { CookieOptions, Response } from 'express';
+import { CookieOptions, Request, Response } from 'express';
 import { User } from '../users/user.entity';
 import { UserResponse, toUserResponse } from '../users/user-response';
 import { AuthThrottleGuard, UserThrottleGuard } from './auth-throttle.guard';
@@ -58,11 +58,23 @@ export class AuthController {
     return toUserResponse(user);
   }
 
-  /** Public: clearing a cookie should work even when the session has expired. */
+  /**
+   * Public: clearing a cookie should work even when the session has expired.
+   *
+   * F-14: clearing the browser's cookie is not enough, because any copy of
+   * the token (a shared computer, a proxy log) would keep working for its
+   * full lifetime. The token's id is revoked until it would have expired.
+   */
   @Public()
   @Post('logout')
   @HttpCode(204)
-  logout(@Res({ passthrough: true }) response: Response): void {
+  async logout(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    const token = (request.cookies as Record<string, string> | undefined)?.[AUTH_COOKIE];
+    if (token) await this.auth.revoke(token);
+
     const { maxAge: _maxAge, ...options } = this.cookieOptions;
     response.clearCookie(AUTH_COOKIE, options);
   }

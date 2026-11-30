@@ -4,6 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { UsersService } from '../users/users.service';
 import { AuthService } from './auth.service';
+import { RevokedTokensService } from './revoked-tokens.service';
 
 jest.mock('bcrypt', () => {
   const actual = jest.requireActual<typeof import('bcrypt')>('bcrypt');
@@ -28,7 +29,7 @@ describe('AuthService.validate timing (F-13)', () => {
         throw new Error(`unexpected ${key}`);
       },
     } as unknown as ConfigService;
-    return new AuthService(users, {} as JwtService, config);
+    return new AuthService(users, {} as JwtService, config, {} as RevokedTokensService);
   };
 
   beforeEach(() => (bcrypt.compare as jest.Mock).mockClear());

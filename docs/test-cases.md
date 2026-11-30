@@ -117,14 +117,18 @@ All requests use `/api/v1`. "Signed in as A" = A's auth cookie. Errors must use 
 | API-AUTH-27 | Another device signed in beforehand (BR-13) | Signed out | P0 | Pass 2026-11-02 |
 | API-AUTH-28 | Signed out caller | 401; no password is changed | P0 | Pass 2026-11-02 |
 | API-AUTH-29 | Three resets with one token at the same moment | Exactly one 200; the rest 400 as a spent link (F-02) | P1 | Pass 2026-11-30 |
+| API-AUTH-30 | A copy of the cookie, used after logout | 401: logout revokes the token on the server (F-14) | P2 | Pass 2026-11-30 |
+| API-AUTH-31 | Logout on one device | Other devices stay signed in (F-14) | P2 | Pass 2026-11-30 |
+| API-AUTH-32 | Logout with no cookie or a bad one | Still 204 (F-14) | P2 | Pass 2026-11-30 |
 | API-USR-01 | `PATCH /users/me` with a name | 200; the new name comes back and is on `/auth/me` | P1 | Pass 2026-11-02 |
 | API-USR-02 | `POST /users/me/email` (BR-15) | 202; the link goes to the NEW address, and the OLD one is told a change was asked for | P0 | Pass 2026-11-02 |
 | API-USR-03 | The address is not changed until the link is opened | `/auth/me` still shows the old address; the old one still signs in | P0 | Pass 2026-11-02 |
-| API-USR-04 | `POST /users/me/email/confirm` with the token | 200; the new address signs in and the old one does not | P0 | Pass 2026-11-02 |
+| API-USR-04 | `POST /users/me/email/confirm` with the token | 200; the new address signs in and the old one does not; sessions opened before the change end (changed 2026-11-30 for F-08) | P0 | Pass 2026-11-30 |
 | API-USR-05 | Requesting a change to an address already in use | 409; nothing sent | P0 | Pass 2026-11-02 |
 | API-USR-06 | Requesting with the wrong current password | 400; nothing sent | P0 | Pass 2026-11-02 |
 | API-USR-07 | A spent, expired or invented confirmation token | 400, one message for all three | P0 | Pass 2026-11-02 |
 | API-USR-08 | One confirm link opened three times at once | Exactly one 200 (F-02) | P1 | Pass 2026-11-30 |
+| API-USR-09 | Existing sessions after an email change is confirmed | 401 on every device; signing in with the new address works (F-08) | P2 | Pass 2026-11-30 |
 | API-REM-01 | A deadline inside the window (BR-16) | One digest naming it, to that user | P0 | Pass 2026-11-02 |
 | API-REM-02 | Running the job twice | Sent once — the second run finds the row already there | P0 | Pass 2026-11-02 |
 | API-REM-03 | Several deadlines for one user | One email, not one per deadline | P0 | Pass 2026-11-02 |
