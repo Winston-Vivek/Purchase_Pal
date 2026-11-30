@@ -140,6 +140,16 @@ describe('Profile (e2e)', () => {
     expect(spent.body).toEqual(invented.body);
   });
 
+  it('API-USR-08 one confirm link opened twice at the same moment is spent once', async () => {
+    const { cookie } = await signUp(app, { email: OLD_EMAIL, password: PASSWORD });
+    mailer.clear();
+    await askEmail(cookie, NEW_EMAIL).expect(202);
+    const token = tokenFromEmail(NEW_EMAIL);
+
+    const results = await Promise.all([confirm(token), confirm(token), confirm(token)]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 400, 400]);
+  });
+
   it('API-USR-02 a signed-out caller cannot ask for a change', async () => {
     await signUp(app, { email: OLD_EMAIL, password: PASSWORD });
     mailer.clear();
