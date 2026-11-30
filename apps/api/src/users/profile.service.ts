@@ -108,8 +108,12 @@ export class ProfileService {
       throw new ConflictException('That email address is already registered');
     }
 
+    // F-02: claimed atomically, so a link opened twice at once is spent once.
+    if (!(await this.tokens.claim(record, new Date()))) {
+      throw new BadRequestException({ code: 'VALIDATION_ERROR', message: BAD_TOKEN });
+    }
+
     await this.users.changeEmail(record.userId, record.newEmail);
-    await this.tokens.markUsed(record, new Date());
 
     this.logger.log(`Email changed for ${record.userId}`);
   }

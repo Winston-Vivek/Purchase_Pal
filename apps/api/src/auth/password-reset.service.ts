@@ -85,8 +85,8 @@ export class PasswordResetService {
    *
    * Order matters: the password is validated before the token is marked used,
    * so a user who mistypes a weak password still has a working link. The
-   * password write and the token write happen together, so a token cannot be
-   * spent twice by two requests arriving at once.
+   * token is then claimed with a single conditional UPDATE, so of two
+   * requests arriving at once only one can set a password (F-02).
    */
   async reset(token: string, password: string): Promise<void> {
     const record = await this.tokens.findByHash(PasswordResetService.digest(token));
@@ -99,10 +99,16 @@ export class PasswordResetService {
     const passwordHash = await bcrypt.hash(password, rounds);
     const now = this.now();
 
+    // F-02: spend the token first, atomically. Only the request that wins
+    // the claim may set a password; a parallel one gets the same answer as a
+    // spent link.
+    if (!(await this.tokens.claim(record, now))) {
+      throw new BadRequestException({ code: 'VALIDATION_ERROR', message: BAD_TOKEN });
+    }
+
     // BR-13: every session opened before this moment stops working. A reset
     // that leaves the attacker signed in has not removed them.
     await this.users.setPassword(record.userId, passwordHash, now);
-    await this.tokens.markUsed(record, now);
     await this.tokens.purgeExpired(now);
 
     this.logger.log(`Password reset for ${record.userId}`);

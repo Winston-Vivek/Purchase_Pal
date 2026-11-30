@@ -23,7 +23,18 @@ export class EmailChangeRepository {
     await this.tokens.delete({ userId, usedAt: IsNull() });
   }
 
-  async markUsed(token: EmailChangeToken, at: Date): Promise<void> {
-    await this.tokens.update({ id: token.id }, { usedAt: at });
+  /**
+   * Spends a token, atomically (F-02). The condition is in the UPDATE itself,
+   * so of two requests racing with the same token exactly one gets `true`.
+   * Reading the row and marking it used later let both through.
+   */
+  async claim(token: EmailChangeToken, at: Date): Promise<boolean> {
+    const result = await this.tokens
+      .createQueryBuilder()
+      .update()
+      .set({ usedAt: at })
+      .where('id = :id AND used_at IS NULL AND expires_at > :at', { id: token.id, at })
+      .execute();
+    return (result.affected ?? 0) === 1;
   }
 }
