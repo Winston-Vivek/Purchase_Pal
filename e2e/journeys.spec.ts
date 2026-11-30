@@ -172,14 +172,21 @@ test.describe('Proofly journeys', () => {
     const url = page.url();
 
     await page.getByRole('link', { name: /^edit$/i }).click();
+    // The edit form loads the purchase after it renders; typing before then
+    // gets overwritten by the loaded value.
+    await expect(page.locator('#productName')).not.toHaveValue('');
     await page.fill('#seller', 'Croma');
     await page.getByRole('button', { name: /save changes/i }).click();
+    // Wait for the save to land (the form returns to the details page)
+    // before reloading; navigating at once could cancel the PATCH in flight.
+    await expect(page).toHaveURL(url);
 
     await page.goto(url);
     await expect(page.getByText('Bought from Croma')).toBeVisible();
 
     // Put the seeded value back, so a second run starts where this one did.
     await page.getByRole('link', { name: /^edit$/i }).click();
+    await expect(page.locator('#productName')).not.toHaveValue('');
     await page.fill('#seller', 'Amazon');
     await page.getByRole('button', { name: /save changes/i }).click();
     await expect(page.getByText('Bought from Amazon')).toBeVisible();
