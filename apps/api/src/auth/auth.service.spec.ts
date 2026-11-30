@@ -7,6 +7,8 @@ import { AuthService } from './auth.service';
 
 jest.mock('bcrypt', () => {
   const actual = jest.requireActual<typeof import('bcrypt')>('bcrypt');
+  // A real compare, wrapped so the test can read which hash it was given.
+  // eslint-disable-next-line @typescript-eslint/no-misused-promises
   return { ...actual, compare: jest.fn(actual.compare) };
 });
 
@@ -31,12 +33,15 @@ describe('AuthService.validate timing (F-13)', () => {
 
   beforeEach(() => (bcrypt.compare as jest.Mock).mockClear());
 
-  it.each([4, 12])('compares an unknown address against a hash of cost %i, the configured cost', async (rounds) => {
-    await expect(build(rounds).validate('nobody@test.dev', 'Passw0rd1')).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
+  it.each([4, 12])(
+    'compares an unknown address against a hash of cost %i, the configured cost',
+    async (rounds) => {
+      await expect(build(rounds).validate('nobody@test.dev', 'Passw0rd1')).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
 
-    const hash = (bcrypt.compare as jest.Mock).mock.calls[0]?.[1] as string;
-    expect(bcrypt.getRounds(hash)).toBe(rounds);
-  });
+      const hash = (bcrypt.compare as jest.Mock).mock.calls[0]?.[1] as string;
+      expect(bcrypt.getRounds(hash)).toBe(rounds);
+    },
+  );
 });

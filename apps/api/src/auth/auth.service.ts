@@ -8,20 +8,29 @@ import { SIGN_IN_FAILED } from './auth.constants';
 import { RegisterDto } from './dto/register.dto';
 import { passwordFingerprint } from './password-fingerprint';
 
-/**
- * A real bcrypt hash of nothing useful. Compared against when no user matches,
- * so a missing address costs the same time as a wrong password — otherwise the
- * response time alone reveals which addresses have accounts.
- */
-const ABSENT_USER_HASH = '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
-
 @Injectable()
 export class AuthService {
+  /**
+   * A real bcrypt hash of nothing useful. Compared against when no user
+   * matches, so a missing address costs the same time as a wrong password —
+   * otherwise the response time alone reveals which addresses have accounts.
+   *
+   * Made at boot with the configured cost (F-13). It used to be a literal at
+   * cost 10 while real hashes used 12, so unknown addresses answered about
+   * four times faster and the protection did nothing.
+   */
+  private readonly absentUserHash: Promise<string>;
+
   constructor(
     private readonly users: UsersService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
-  ) {}
+  ) {
+    this.absentUserHash = bcrypt.hash(
+      'no account has this password',
+      this.config.getOrThrow<number>('BCRYPT_ROUNDS'),
+    );
+  }
 
   async register(dto: RegisterDto): Promise<User> {
     const email = dto.email.toLowerCase();
@@ -43,7 +52,7 @@ export class AuthService {
     const user = await this.users.findByEmail(email.toLowerCase());
 
     if (!user) {
-      await bcrypt.compare(password, ABSENT_USER_HASH);
+      await bcrypt.compare(password, await this.absentUserHash);
       throw new UnauthorizedException(SIGN_IN_FAILED);
     }
 
