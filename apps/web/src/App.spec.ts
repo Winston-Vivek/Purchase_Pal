@@ -4,6 +4,7 @@ import { createMemoryHistory } from 'vue-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App.vue';
 import { createAppRouter } from './router';
+import { clearSessionHint, setSessionHint } from './test/session-hint';
 
 /**
  * FE-APP-01..02 (F-05). On a first visit to a protected page the app waits
@@ -14,6 +15,8 @@ describe('App first load', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     setActivePinia(createPinia());
+    // A returning visitor: the hint says there may be a session to check.
+    setSessionHint();
     // A session check that never answers during the test.
     vi.stubGlobal(
       'fetch',
@@ -24,6 +27,7 @@ describe('App first load', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    clearSessionHint();
   });
 
   const mountAt = (path: string) => {

@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from './auth';
+import { clearSessionHint, setSessionHint } from '../test/session-hint';
 
 /** FE-AUTH-01..02 from docs/test-cases.md §3.1. */
 describe('Auth store', () => {
@@ -63,5 +64,36 @@ describe('Auth store', () => {
 
     expect(auth.user).toBeNull();
     expect(auth.isAuthenticated).toBe(false);
+  });
+
+  // ---- the session hint: ask /auth/me only when there may be a session ----
+
+  it('FE-AUTH-10 with no session hint, restore asks nothing and is signed out', async () => {
+    clearSessionHint();
+    const auth = useAuthStore();
+
+    await auth.restore();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(auth.user).toBeNull();
+    expect(auth.resolved).toBe(true);
+  });
+
+  it('FE-AUTH-10 with the hint, restore asks /auth/me once', async () => {
+    setSessionHint();
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ id: 'u1', name: 'Ada', email: 'ada@test.dev' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    const auth = useAuthStore();
+
+    await auth.restore();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe('/api/v1/auth/me');
+    expect(auth.user?.email).toBe('ada@test.dev');
+    clearSessionHint();
   });
 });
