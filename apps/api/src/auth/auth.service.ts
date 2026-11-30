@@ -2,12 +2,14 @@ import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/co
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
+import { randomUUID } from 'node:crypto';
 import { QueryFailedError } from 'typeorm';
 import { User } from '../users/user.entity';
 import { UsersService } from '../users/users.service';
 import { SIGN_IN_FAILED } from './auth.constants';
 import { RegisterDto } from './dto/register.dto';
-import { passwordFingerprint } from './password-fingerprint';
+import { RevokedTokensService } from './revoked-tokens.service';
+import { sessionFingerprint } from './session-fingerprint';
 
 function isUniqueViolation(error: unknown): boolean {
   return (
@@ -33,6 +35,7 @@ export class AuthService {
     private readonly users: UsersService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
+    private readonly revoked: RevokedTokensService,
   ) {
     this.absentUserHash = bcrypt.hash(
       'no account has this password',
@@ -88,10 +91,30 @@ export class AuthService {
    * BR-13: the fingerprint is what makes a password change end every session
    * issued under the old password.
    */
+  /**
+   * Ends one token before its expiry (F-14). A token that does not verify is
+   * ignored: there is nothing to end, and logout must still succeed.
+   */
+  async revoke(token: string): Promise<void> {
+    let claims: { jti?: string; exp?: number };
+    try {
+      claims = await this.jwt.verifyAsync<{ jti?: string; exp?: number }>(token);
+    } catch {
+      return;
+    }
+    if (claims.jti && claims.exp) {
+      await this.revoked.revoke(claims.jti, new Date(claims.exp * 1000));
+    }
+  }
+
   signToken(user: User): string {
-    return this.jwt.sign({
-      sub: user.id,
-      pwd: passwordFingerprint(user.passwordHash, this.config.getOrThrow<string>('JWT_SECRET')),
-    });
+    return this.jwt.sign(
+      {
+        sub: user.id,
+        pwd: sessionFingerprint(user, this.config.getOrThrow<string>('JWT_SECRET')),
+      },
+      // A unique id per token, so logout can revoke exactly this one (F-14).
+      { jwtid: randomUUID() },
+    );
   }
 }

@@ -102,8 +102,13 @@ describe('Profile (e2e)', () => {
 
     await confirm(tokenFromEmail(NEW_EMAIL)).expect(200);
 
-    expect((await me(cookie).expect(200)).body.email).toBe(NEW_EMAIL);
-    await login(NEW_EMAIL).expect(200);
+    // F-08: the change ends the sessions opened under the old address; the
+    // owner signs in again with the new one.
+    await me(cookie).expect(401);
+    const fresh = await login(NEW_EMAIL).expect(200);
+    const raw = fresh.headers['set-cookie'] as unknown as string[];
+    const freshCookie = raw.find((c) => c.startsWith('access_token=')) as string;
+    expect((await me(freshCookie).expect(200)).body.email).toBe(NEW_EMAIL);
     await login(OLD_EMAIL).expect(401);
   });
 

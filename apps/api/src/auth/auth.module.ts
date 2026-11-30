@@ -11,6 +11,7 @@ import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { PasswordChangeService } from './password-change.service';
 import { PasswordResetService } from './password-reset.service';
+import { RevokedTokensService } from './revoked-tokens.service';
 
 /** Shape EnvironmentVariables already enforces with /^\d+[smhdw]$/. */
 type Duration = `${number}${'s' | 'm' | 'h' | 'd' | 'w'}`;
@@ -60,6 +61,7 @@ type Duration = `${number}${'s' | 'm' | 'h' | 'd' | 'w'}`;
     AuthService,
     PasswordResetService,
     PasswordChangeService,
+    RevokedTokensService,
     { provide: APP_GUARD, useClass: JwtAuthGuard },
   ],
 })
