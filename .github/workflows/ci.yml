@@ -10,8 +10,8 @@ name: CI
 on:
   push:
     branches: [main, master]
+  # Every pull request, whatever its base, so stacked PRs are tested too.
   pull_request:
-    branches: [main, master]
 
 # A new push supersedes an in-flight run on the same ref.
 concurrency:
@@ -47,11 +47,12 @@ jobs:
       WEB_ORIGIN: http://localhost:5173
       APP_TIMEZONE: Asia/Kolkata
       UPLOAD_DIR: ./var/uploads-ci
-      # The suite signs in hundreds of times from one address. Without these
-      # the production defaults applied and the e2e job failed with 429s on
-      # every push since 2026-11-02. throttling.e2e-spec.ts sets low limits
-      # for the cases that prove the limits work.
+      # The suite signs in hundreds of times from one address. Without this
+      # the production default (5 a minute) applied and the e2e job failed
+      # with 429s on every push since 2026-11-02 (F-25).
+      # throttling.e2e-spec.ts sets low limits for the cases that prove them.
       THROTTLE_AUTH_LIMIT: '100000'
+      # The per-account and per-user limits (F-01, F-10), for the same reason.
       THROTTLE_ACCOUNT_LIMIT: '100000'
       THROTTLE_USER_LIMIT: '100000'
 
