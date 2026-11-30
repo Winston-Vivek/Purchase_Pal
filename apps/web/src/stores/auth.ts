@@ -56,16 +56,24 @@ export const useAuthStore = defineStore('auth', () => {
   const register = (name: string, email: string, password: string): Promise<boolean> =>
     submit('/auth/register', { name, email, password });
 
+  /** The check in flight, so concurrent callers share one request. */
+  let restoring: Promise<void> | null = null;
+
   /** Asks the server who we are. A 401 here means "nobody", which is an
-   *  answer, not a failure — hence skipAuthRedirect. */
-  async function restore(): Promise<void> {
-    try {
-      user.value = await api<UserResponse>('/auth/me', { skipAuthRedirect: true });
-    } catch {
-      user.value = null;
-    } finally {
-      resolved.value = true;
-    }
+   *  answer, not a failure — hence skipAuthRedirect. Concurrent calls share
+   *  one request (F-05: a public page starts it, a protected page awaits it). */
+  function restore(): Promise<void> {
+    restoring ??= (async () => {
+      try {
+        user.value = await api<UserResponse>('/auth/me', { skipAuthRedirect: true });
+      } catch {
+        user.value = null;
+      } finally {
+        resolved.value = true;
+        restoring = null;
+      }
+    })();
+    return restoring;
   }
 
   async function logout(): Promise<void> {

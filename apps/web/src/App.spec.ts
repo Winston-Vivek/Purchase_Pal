@@ -15,7 +15,10 @@ describe('App first load', () => {
     vi.useFakeTimers();
     setActivePinia(createPinia());
     // A session check that never answers during the test.
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => undefined)),
+    );
   });
 
   afterEach(() => {

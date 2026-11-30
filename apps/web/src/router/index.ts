@@ -104,19 +104,49 @@ export function resolveRedirect(query: LocationQuery | Record<string, unknown>):
   return target;
 }
 
+/** Links carrying a token: the token is the authority, not whoever is signed in. */
+const TOKEN_ROUTES = new Set(['reset-password', 'confirm-email']);
+
 function installGuards(router: Router): void {
+  // True while a navigation is being resolved. The background session check
+  // must not redirect over one: that navigation's own guard decides.
+  let navigating = false;
+
   router.beforeEach(async (to) => {
+    navigating = true;
     const auth = useAuthStore();
 
-    // Once per page load, not once per navigation.
-    if (!auth.resolved) await auth.restore();
+    if (!auth.resolved) {
+      if (to.meta.public === true) {
+        // F-05. A public page does not need to know who is signed in to
+        // render, so it no longer waits: on a sleeping free-tier host that
+        // check took ~30 s of blank screen. It runs in the background, and a
+        // signed-in visitor is moved on as soon as it answers.
+        // isReady too: the check can answer before this navigation commits.
+        void Promise.all([auth.restore(), router.isReady()]).then(() => {
+          const here = router.currentRoute.value;
+          if (
+            !navigating &&
+            auth.isAuthenticated &&
+            here.meta.public === true &&
+            !TOKEN_ROUTES.has(String(here.name))
+          ) {
+            void router.replace({ path: '/dashboard' });
+          }
+        });
+        return true;
+      }
+
+      // A protected page has to know. Once per page load, not per navigation.
+      await auth.restore();
+    }
 
     if (auth.isAuthenticated) {
       // Links carrying a token are the exception: the token is the authority,
       // not whoever happens to be signed in on this browser. Bouncing to the
       // dashboard makes an emailed link look broken — and for a confirmation
       // the whole point is that it was opened in a different inbox's browser.
-      if (to.name === 'reset-password' || to.name === 'confirm-email') return true;
+      if (TOKEN_ROUTES.has(String(to.name))) return true;
 
       // Signed in and heading for sign-in: move on, do not bounce.
       return to.meta.public === true ? { path: '/dashboard' } : true;
@@ -131,6 +161,7 @@ function installGuards(router: Router): void {
 
   // ui-guide §8: the title says which screen you are on.
   router.afterEach((to) => {
+    navigating = false;
     const title = to.meta.title;
     document.title = typeof title === 'string' ? title : 'Purchase Tracker';
   });

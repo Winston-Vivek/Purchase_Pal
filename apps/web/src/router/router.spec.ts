@@ -162,7 +162,12 @@ describe('Router guards', () => {
   });
 
   it('FE-AUTH-08 every public page opens without waiting for the session check', async () => {
-    for (const path of ['/register', '/forgot-password', '/reset-password?token=t', '/confirm-email?token=t']) {
+    for (const path of [
+      '/register',
+      '/forgot-password',
+      '/reset-password?token=t',
+      '/confirm-email?token=t',
+    ]) {
       setActivePinia(createPinia());
       pendingSession();
       const r = router();
@@ -182,13 +187,17 @@ describe('Router guards', () => {
     await vi.waitFor(() => expect(r.currentRoute.value.path).toBe('/dashboard'));
   });
 
-  it('FE-AUTH-09 a protected page waits for one shared session check', async () => {
-    signedIn();
+  it('FE-AUTH-09 a protected page opened mid-check waits for the same check, and wins', async () => {
+    const answer = pendingSession();
     const r = router();
 
     await r.push('/login');
-    await r.push('/purchases');
+    const going = r.push('/purchases');
+    answer(jsonResponse(200, DEMO));
+    await going;
 
+    // The visitor asked for /purchases; the background check must not bounce
+    // them to the dashboard instead.
     expect(r.currentRoute.value.path).toBe('/purchases');
     const meCalls = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/auth/me'));
     expect(meCalls).toHaveLength(1);
