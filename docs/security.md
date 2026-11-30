@@ -199,6 +199,12 @@ statement.
 
 ## 8. Known gaps
 
+- **Registration reveals whether an address has an account** (409 on
+  `POST /auth/register`). Kept as a product decision: closing it means
+  confirming every sign-up by email first. Login timing no longer reveals it
+  (F-13: the dummy hash now uses `BCRYPT_ROUNDS`), and forgot-password always
+  answers 202.
+
 Honest list. None blocks the MVP; all are deliberate.
 
 | Gap | Why it is acceptable now | What production needs |
