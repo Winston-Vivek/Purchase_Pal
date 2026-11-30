@@ -409,6 +409,7 @@ Fixture for A (today 2026-10-27), matching the design mockups:
 | FE-PAGE-56 | Profile | Save a new name | PATCHes the name; the sidebar shows it without a reload | P1 | Pass 2026-11-02 |
 | FE-PAGE-57 | Profile | Ask to change the email (BR-15) | Says to check the NEW address and that the current one still signs in — never that the address has changed | P0 | Pass 2026-11-02 |
 | FE-PAGE-58 | Confirm email | Opening the link | Confirms on arrival, no button to press; a spent link says so | P0 | Pass 2026-11-02 |
+| FE-PAGE-59 | Confirm page after a successful change | Forgets the signed-in user (so "Go to sign in" opens sign-in, not the dashboard with the old email) and asks to sign in again; a failed confirm leaves the session alone (F-07) | P2 | Pass 2026-11-30 |
 | FE-PAGE-59 | My purchases | Service column | Shows whichever of the last service and the next one due is nearer to today; "No service" when neither exists | P1 | Pass 2026-11-02 |
 | FE-PAGE-60 | Details | Receipt list | An image receipt shows a thumbnail of itself; a PDF shows a file mark, never a broken image | P1 | Pass 2026-11-02 |
 | FE-PAGE-61 | Settings | Email reminders toggle (BR-16) | Saved with the windows; off means no daily email | P1 | Pass 2026-11-02 |

@@ -4,8 +4,10 @@ import { computed, onMounted, ref } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { ApiError, api } from '../api/client';
 import AuthCard from '../components/AuthCard.vue';
+import { useAuthStore } from '../stores/auth';
 
 const route = useRoute();
+const auth = useAuthStore();
 const token = computed(() => String((route.query as Record<string, unknown>).token ?? ''));
 
 const state = ref<'working' | 'done' | 'failed'>('working');
@@ -27,6 +29,10 @@ onMounted(async () => {
 
   try {
     await api('/users/me/email/confirm', { method: 'POST', body: { token: token.value } });
+    // F-07/F-08: the server has ended every session opened under the old
+    // address. Forget the one this browser remembers too, or "Go to sign in"
+    // bounces to the dashboard showing the old email.
+    auth.clear();
     state.value = 'done';
   } catch (failure) {
     state.value = 'failed';
@@ -48,7 +54,7 @@ onMounted(async () => {
       class="mt-4 flex items-start gap-2 rounded-sm bg-ok-bg px-3 py-3 text-ok-fg"
     >
       <CircleCheck :size="18" aria-hidden="true" class="mt-0.5 shrink-0" />
-      <span>That is now the address you sign in with.</span>
+      <span>That is now the address you sign in with. Please sign in again with it.</span>
     </p>
 
     <p
