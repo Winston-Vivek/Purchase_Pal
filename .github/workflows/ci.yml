@@ -55,6 +55,9 @@ jobs:
       # The per-account and per-user limits (F-01, F-10), for the same reason.
       THROTTLE_ACCOUNT_LIMIT: '100000'
       THROTTLE_USER_LIMIT: '100000'
+      # Read by cron-endpoint.e2e-spec.ts. Test-only, like JWT_SECRET above;
+      # without it the cron suite failed in CI (F-25).
+      CRON_SECRET: ci-only-cron-secret
 
     defaults:
       run:
