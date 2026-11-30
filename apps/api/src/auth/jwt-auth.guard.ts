@@ -2,10 +2,11 @@ import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
-import { Request } from 'express';
+import { CookieOptions, Request, Response } from 'express';
+import { sessionHintCookieOptions } from './auth-cookie';
 import { User } from '../users/user.entity';
 import { UsersService } from '../users/users.service';
-import { AUTH_COOKIE, IS_PUBLIC } from './auth.constants';
+import { AUTH_COOKIE, IS_PUBLIC, SESSION_HINT_COOKIE } from './auth.constants';
 import { RevokedTokensService } from './revoked-tokens.service';
 import { sessionFingerprint } from './session-fingerprint';
 
@@ -32,6 +33,24 @@ export class JwtAuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    try {
+      return await this.check(context);
+    } catch (error) {
+      // A dead session (expired, revoked, credentials changed) also kills
+      // the readable hint, so the web app stops asking /auth/me on every
+      // load. Only when a hint was sent: a stranger's 401 sets no cookies.
+      const request = context.switchToHttp().getRequest<AuthedRequest>();
+      if (error instanceof UnauthorizedException && request.cookies?.[SESSION_HINT_COOKIE]) {
+        const { maxAge: _maxAge, ...options }: CookieOptions = sessionHintCookieOptions(
+          this.config,
+        );
+        context.switchToHttp().getResponse<Response>().clearCookie(SESSION_HINT_COOKIE, options);
+      }
+      throw error;
+    }
+  }
+
+  private async check(context: ExecutionContext): Promise<boolean> {
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, [
       context.getHandler(),
       context.getClass(),

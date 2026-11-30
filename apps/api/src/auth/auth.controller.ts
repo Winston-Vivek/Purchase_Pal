@@ -5,8 +5,8 @@ import { CookieOptions, Request, Response } from 'express';
 import { User } from '../users/user.entity';
 import { UserResponse, toUserResponse } from '../users/user-response';
 import { AuthThrottleGuard, UserThrottleGuard } from './auth-throttle.guard';
-import { authCookieOptions } from './auth-cookie';
-import { AUTH_COOKIE } from './auth.constants';
+import { authCookieOptions, sessionHintCookieOptions } from './auth-cookie';
+import { AUTH_COOKIE, SESSION_HINT_COOKIE } from './auth.constants';
 import { AuthService } from './auth.service';
 import { PasswordChangeService } from './password-change.service';
 import { PasswordResetService } from './password-reset.service';
@@ -22,6 +22,7 @@ import { Public } from './public.decorator';
 @Controller('auth')
 export class AuthController {
   private readonly cookieOptions: CookieOptions;
+  private readonly hintOptions: CookieOptions;
 
   constructor(
     private readonly auth: AuthService,
@@ -30,6 +31,7 @@ export class AuthController {
     config: ConfigService,
   ) {
     this.cookieOptions = authCookieOptions(config);
+    this.hintOptions = sessionHintCookieOptions(config);
   }
 
   @Public()
@@ -77,6 +79,8 @@ export class AuthController {
 
     const { maxAge: _maxAge, ...options } = this.cookieOptions;
     response.clearCookie(AUTH_COOKIE, options);
+    const { maxAge: _hintMaxAge, ...hintOptions } = this.hintOptions;
+    response.clearCookie(SESSION_HINT_COOKIE, hintOptions);
   }
 
   @Get('me')
@@ -86,6 +90,7 @@ export class AuthController {
 
   private issueCookie(response: Response, user: User): void {
     response.cookie(AUTH_COOKIE, this.auth.signToken(user), this.cookieOptions);
+    response.cookie(SESSION_HINT_COOKIE, '1', this.hintOptions);
   }
 
   /**
@@ -143,7 +148,7 @@ export class AuthController {
   ): Promise<UserResponse> {
     const updated = await this.passwordChange.change(user, dto.currentPassword, dto.newPassword);
 
-    response.cookie(AUTH_COOKIE, this.auth.signToken(updated), this.cookieOptions);
+    this.issueCookie(response, updated);
     return toUserResponse(updated);
   }
 }
