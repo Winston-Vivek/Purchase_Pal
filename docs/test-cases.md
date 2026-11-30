@@ -475,3 +475,20 @@ From `design/ui-guide.md` §8 and the UI UX Pro Max pre-delivery checklist.
 | Error shape | — | API-ERR-01→05 | FE-API-02 | — | UAT-10 |
 
 **Totals:** 24 unit · 99 API e2e · 58 frontend · 8 E2E · 12 NFR · 13 UAT.
+
+## Review fixes (2026-11-30)
+
+Added by the reviewer with the fixes for findings F-11, F-12 and F-18. Spec: `apps/api/test/input-hardening.e2e-spec.ts`.
+
+| ID | Case | Expected | Priority | Status |
+| --- | --- | --- | --- | --- |
+| API-VAL-01 | `PATCH /purchases/:id` with `null` for productName, category, purchaseDate, price, currency or returnClosed | 400 `fields.<name>`, not 500 (F-11) | P1 | Pass 2026-11-30 |
+| API-VAL-02 | `null` for clearable fields (seller, notes, returnDeadline) | Still 200, field cleared | P1 | Pass 2026-11-30 |
+| API-VAL-03 | `PATCH /services/:id` with `description: null` | 400 `fields.description` (F-11) | P1 | Pass 2026-11-30 |
+| API-VAL-04 | `PATCH /users/me` with `name: null` | 400 `fields.name` (F-11) | P1 | Pass 2026-11-30 |
+| API-VAL-05 | `PATCH /users/me/settings` with `null` for any setting | 400 `fields.<name>` (F-11) | P1 | Pass 2026-11-30 |
+| API-VAL-06 | price or cost of 1e12 (create and update) | 400; 9,999,999,999.99 still accepted (F-12) | P1 | Pass 2026-11-30 |
+| API-VAL-07 | `nextServiceDate: 2027-02-30` on create and update | 400 `fields.nextServiceDate` (F-12) | P1 | Pass 2026-11-30 |
+| API-VAL-08 | 200 KB JSON body | 413 `PAYLOAD_TOO_LARGE` (F-12) | P1 | Pass 2026-11-30 |
+| API-VAL-09 | 5 parallel registrations of one address | One 201, four 409 `CONFLICT` (F-12) | P1 | Pass 2026-11-30 |
+| API-VAL-10 | Product or user name of only spaces | 400 (F-18) | P3 | Pass 2026-11-30 |

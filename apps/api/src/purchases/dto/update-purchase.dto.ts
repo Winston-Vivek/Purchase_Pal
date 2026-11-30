@@ -16,6 +16,7 @@ import {
 } from 'class-validator';
 import { Category } from '../purchase.entity';
 import { ISO_DATE } from './create-purchase.dto';
+import { IsOptionalNotNull, MaxAmount, NotBlank } from '../../common/validation/validators';
 
 const DATE_FORMAT = { message: 'Use the date format YYYY-MM-DD' };
 
@@ -31,13 +32,14 @@ const DATE_FORMAT = { message: 'Use the date format YYYY-MM-DD' };
  */
 export class UpdatePurchaseDto {
   @ApiPropertyOptional()
-  @IsOptional()
+  @IsOptionalNotNull()
   @IsString()
   @Length(1, 120)
+  @NotBlank()
   productName?: string;
 
   @ApiPropertyOptional()
-  @IsOptional()
+  @IsOptionalNotNull()
   @IsEnum(Category, { message: 'Choose one of the listed categories' })
   category?: Category;
 
@@ -48,20 +50,21 @@ export class UpdatePurchaseDto {
   seller?: string | null;
 
   @ApiPropertyOptional()
-  @IsOptional()
+  @IsOptionalNotNull()
   @IsString()
   @Matches(ISO_DATE, DATE_FORMAT)
   purchaseDate?: string;
 
   @ApiPropertyOptional()
-  @IsOptional()
+  @IsOptionalNotNull()
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 }, { message: 'Use at most 2 decimal places' })
   @Min(0, { message: 'Must be 0 or more' })
+  @MaxAmount()
   price?: number;
 
   @ApiPropertyOptional()
-  @IsOptional()
+  @IsOptionalNotNull()
   @IsISO4217CurrencyCode({ message: 'Use a 3-letter currency code such as INR' })
   currency?: string;
 
@@ -107,7 +110,7 @@ export class UpdatePurchaseDto {
 
   /** BR-11. true = keeping it, false = reopen. */
   @ApiPropertyOptional()
-  @IsOptional()
+  @IsOptionalNotNull()
   @IsBoolean()
   returnClosed?: boolean;
 }
