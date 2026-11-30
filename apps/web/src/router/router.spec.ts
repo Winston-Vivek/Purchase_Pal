@@ -3,6 +3,7 @@ import { createMemoryHistory } from 'vue-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '../stores/auth';
 import { createAppRouter, resolveRedirect } from './index';
+import { clearSessionHint, setSessionHint } from '../test/session-hint';
 
 /**
  * FE-AUTH-03..06 from docs/test-cases.md §3.1.
@@ -29,7 +30,10 @@ describe('Router guards', () => {
     fetchMock.mockResolvedValue(
       jsonResponse(401, { error: { code: 'UNAUTHENTICATED', message: 'Sign in to continue' } }),
     );
-  const signedIn = () => fetchMock.mockResolvedValue(jsonResponse(200, DEMO));
+  const signedIn = () => {
+    setSessionHint();
+    fetchMock.mockResolvedValue(jsonResponse(200, DEMO));
+  };
 
   beforeEach(() => {
     setActivePinia(createPinia());
@@ -37,7 +41,10 @@ describe('Router guards', () => {
     fetchMock.mockReset();
   });
 
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    clearSessionHint();
+  });
 
   const router = () => createAppRouter(createMemoryHistory());
 
@@ -147,6 +154,7 @@ describe('Router guards', () => {
 
   /** /auth/me that has not answered yet, like a server waking from sleep. */
   const pendingSession = () => {
+    setSessionHint();
     let answer: (r: Response) => void = () => undefined;
     fetchMock.mockReturnValue(new Promise<Response>((resolve) => (answer = resolve)));
     return (response: Response) => answer(response);
@@ -201,5 +209,14 @@ describe('Router guards', () => {
     expect(r.currentRoute.value.path).toBe('/purchases');
     const meCalls = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/auth/me'));
     expect(meCalls).toHaveLength(1);
+  });
+
+  it('FE-AUTH-10 a visitor with no session hint reaches sign-in without any /auth/me call', async () => {
+    const r = router();
+
+    await r.push('/dashboard');
+
+    expect(r.currentRoute.value.path).toBe('/login');
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

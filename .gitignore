@@ -11,6 +11,8 @@ build/
 # Environment — never commit real secrets (NFR-10)
 .env
 .env.*
+# Build-time switches for the web app, no secrets (VITE_WARMUP_PING).
+!apps/web/.env.production
 !.env.example
 !.env.test.example
 

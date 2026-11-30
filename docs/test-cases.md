@@ -121,6 +121,10 @@ All requests use `/api/v1`. "Signed in as A" = A's auth cookie. Errors must use 
 | API-AUTH-31 | Logout on one device | Other devices stay signed in (F-14) | P2 | Pass 2026-11-30 |
 | API-AUTH-32 | Logout with no cookie or a bad one | Still 204 (F-14) | P2 | Pass 2026-11-30 |
 | API-AUTH-33 | Change password with new = current | 400 `fields.newPassword`; hash unchanged, other devices still signed in, no email; a wrong current password is still reported first (F-09) | P2 | Pass 2026-11-30 |
+| API-AUTH-34 | Register and login | Also set a readable `signed_in=1` hint (not HttpOnly, same lifetime); the session cookie stays HttpOnly | P2 | Pass 2026-11-30 |
+| API-AUTH-35 | Password change | Re-issues the hint with the new session | P2 | Pass 2026-11-30 |
+| API-AUTH-36 | Logout | Clears the hint | P2 | Pass 2026-11-30 |
+| API-AUTH-37 | 401 for a dead session that carried a hint | Clears the stale hint; a visitor with no cookies gets none set | P2 | Pass 2026-11-30 |
 | API-USR-01 | `PATCH /users/me` with a name | 200; the new name comes back and is on `/auth/me` | P1 | Pass 2026-11-02 |
 | API-USR-02 | `POST /users/me/email` (BR-15) | 202; the link goes to the NEW address, and the OLD one is told a change was asked for | P0 | Pass 2026-11-02 |
 | API-USR-03 | The address is not changed until the link is opened | `/auth/me` still shows the old address; the old one still signs in | P0 | Pass 2026-11-02 |
@@ -323,6 +327,8 @@ Fixture for A (today 2026-10-27), matching the design mockups:
 | FE-AUTH-07 | Signed in, opening a reset link | The reset page opens rather than bouncing to the dashboard — the token is the authority there, not the session | P1 | Pass 2026-11-02 |
 | FE-AUTH-08 | Public pages while `/auth/me` has not answered | Render at once; the session check runs in the background (F-05) | P1 | Pass 2026-11-30 |
 | FE-AUTH-09 | Signed in, landing on sign-in while the check is pending | Moved to the dashboard when it answers; a protected page opened meanwhile wins and shares the one check (F-05) | P1 | Pass 2026-11-30 |
+| FE-AUTH-10 | Page load with no `signed_in` hint | No `/auth/me` request; treated as signed out at once | P2 | Pass 2026-11-30 |
+| FE-AUTH-11 | Sign-in / register page with `VITE_WARMUP_PING=true` | One `/api/v1/health` ping per page load, failures ignored; none when the setting is off | P3 | Pass 2026-11-30 |
 | FE-APP-01 | First protected page while the session check is pending | A loading status, not a blank page (F-05) | P1 | Pass 2026-11-30 |
 | FE-APP-02 | The check still pending after 4 s | Explains that the server is waking up (F-05) | P2 | Pass 2026-11-30 |
 

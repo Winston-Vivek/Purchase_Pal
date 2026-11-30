@@ -9,6 +9,12 @@ import type { UserResponse } from '../api/types';
  * The real session is the httpOnly cookie, which this code cannot read. `user`
  * is only what the server last told us, so `restore()` asks rather than assumes.
  */
+/** Whether the API's readable `signed_in` cookie is present. It holds no
+ *  secret and grants nothing; it only says whether /auth/me is worth asking. */
+function hasSessionHint(): boolean {
+  return document.cookie.split(';').some((part) => part.trim().startsWith('signed_in='));
+}
+
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<UserResponse | null>(null);
   const error = ref<string | null>(null);
@@ -65,6 +71,15 @@ export const useAuthStore = defineStore('auth', () => {
    *  answer, not a failure — hence skipAuthRedirect. Concurrent calls share
    *  one request (F-05: a public page starts it, a protected page awaits it). */
   function restore(): Promise<void> {
+    // The session cookie is httpOnly, so it cannot be seen from here. The API
+    // sets a readable `signed_in` hint beside it; with no hint there is no
+    // session to find, so do not ask.
+    if (!hasSessionHint()) {
+      user.value = null;
+      resolved.value = true;
+      return Promise.resolve();
+    }
+
     restoring ??= (async () => {
       try {
         user.value = await api<UserResponse>('/auth/me', { skipAuthRedirect: true });

@@ -24,3 +24,11 @@ export function authCookieOptions(config: ConfigService): CookieOptions {
     maxAge: toMilliseconds(config.getOrThrow<string>('JWT_EXPIRES_IN')),
   };
 }
+
+/**
+ * The hint cookie's options: the session's, minus httpOnly, so the web app
+ * can read it. Same lifetime, so the two expire together.
+ */
+export function sessionHintCookieOptions(config: ConfigService): CookieOptions {
+  return { ...authCookieOptions(config), httpOnly: false };
+}

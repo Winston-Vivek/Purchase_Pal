@@ -36,7 +36,10 @@ describe('Auth pages', () => {
     route.query = {};
   });
 
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
 
   // useRouter/useRoute are mocked above, but RouterLink resolves through the
   // injected router instance, which a composable mock does not provide.
@@ -188,6 +191,30 @@ describe('Auth pages', () => {
 
       expect(wrapper.text()).toContain('That email address is already registered');
       expect(push).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('FE-AUTH-11 warming up a sleeping server', () => {
+    const healthCalls = () =>
+      fetchMock.mock.calls.filter(([url]) => String(url) === '/api/v1/health').length;
+
+    it('FE-AUTH-11 sign-in pings /health when the warm-up setting is on', async () => {
+      vi.stubEnv('VITE_WARMUP_PING', 'true');
+      fetchMock.mockResolvedValue(json(200, { status: 'ok' }));
+
+      mountPage(LoginPage);
+      await flushPromises();
+
+      expect(healthCalls()).toBe(1);
+    });
+
+    it('FE-AUTH-11 and does nothing when it is off (a host that never sleeps)', async () => {
+      vi.stubEnv('VITE_WARMUP_PING', 'false');
+
+      mountPage(LoginPage);
+      await flushPromises();
+
+      expect(healthCalls()).toBe(0);
     });
   });
 });
