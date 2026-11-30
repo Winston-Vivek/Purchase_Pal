@@ -89,7 +89,9 @@ describe('Router guards', () => {
 
     await r.push('/login');
 
-    expect(r.currentRoute.value.path).toBe('/dashboard');
+    // The sign-in page no longer waits for the session check (F-05); the move
+    // happens as soon as the check answers.
+    await vi.waitFor(() => expect(r.currentRoute.value.path).toBe('/dashboard'));
   });
 
   it('FE-AUTH-07 a reset link opens even when someone is signed in', async () => {
@@ -120,7 +122,7 @@ describe('Router guards', () => {
     await r.push('/forgot-password');
 
     // No token in it, so there is nothing a signed-in person needs from it.
-    expect(r.currentRoute.value.path).toBe('/dashboard');
+    await vi.waitFor(() => expect(r.currentRoute.value.path).toBe('/dashboard'));
   });
 
   it('FE-AUTH-06 a valid cookie restores the session on first navigation', async () => {
@@ -139,5 +141,65 @@ describe('Router guards', () => {
     await r.push('/dashboard');
     const after = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/auth/me'));
     expect(after).toHaveLength(1);
+  });
+
+  // ---- F-05: a slow /auth/me must not blank the public pages ---------------
+
+  /** /auth/me that has not answered yet, like a server waking from sleep. */
+  const pendingSession = () => {
+    let answer: (r: Response) => void = () => undefined;
+    fetchMock.mockReturnValue(new Promise<Response>((resolve) => (answer = resolve)));
+    return (response: Response) => answer(response);
+  };
+
+  it('FE-AUTH-08 sign-in renders while the session check is still pending', async () => {
+    pendingSession();
+    const r = router();
+
+    await r.push('/login');
+
+    expect(r.currentRoute.value.path).toBe('/login');
+  });
+
+  it('FE-AUTH-08 every public page opens without waiting for the session check', async () => {
+    for (const path of [
+      '/register',
+      '/forgot-password',
+      '/reset-password?token=t',
+      '/confirm-email?token=t',
+    ]) {
+      setActivePinia(createPinia());
+      pendingSession();
+      const r = router();
+      await r.push(path);
+      expect(r.currentRoute.value.fullPath).toBe(path);
+    }
+  });
+
+  it('FE-AUTH-09 a signed-in visitor on sign-in is moved on once the check answers', async () => {
+    const answer = pendingSession();
+    const r = router();
+    await r.push('/login');
+    expect(r.currentRoute.value.path).toBe('/login');
+
+    answer(jsonResponse(200, DEMO));
+
+    await vi.waitFor(() => expect(r.currentRoute.value.path).toBe('/dashboard'));
+  });
+
+  it('FE-AUTH-09 a protected page opened mid-check waits for the same check, and wins', async () => {
+    const answer = pendingSession();
+    const r = router();
+
+    await r.push('/login');
+    const going = r.push('/purchases');
+    answer(jsonResponse(200, DEMO));
+    await going;
+
+    // The visitor asked for /purchases; the background check must not bounce
+    // them to the dashboard instead.
+    expect(r.currentRoute.value.path).toBe('/purchases');
+    const meCalls = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/auth/me'));
+    expect(meCalls).toHaveLength(1);
   });
 });

@@ -313,6 +313,10 @@ Fixture for A (today 2026-10-27), matching the design mockups:
 | FE-AUTH-05 | Guard: signed in → /login | Redirect to /dashboard (no redirect loop) | P0 | Pass 2026-10-29 |
 | FE-AUTH-06 | App start with valid cookie | /auth/me restores the session | P0 | Pass 2026-10-29 |
 | FE-AUTH-07 | Signed in, opening a reset link | The reset page opens rather than bouncing to the dashboard — the token is the authority there, not the session | P1 | Pass 2026-11-02 |
+| FE-AUTH-08 | Public pages while `/auth/me` has not answered | Render at once; the session check runs in the background (F-05) | P1 | Pass 2026-11-30 |
+| FE-AUTH-09 | Signed in, landing on sign-in while the check is pending | Moved to the dashboard when it answers; a protected page opened meanwhile wins and shares the one check (F-05) | P1 | Pass 2026-11-30 |
+| FE-APP-01 | First protected page while the session check is pending | A loading status, not a blank page (F-05) | P1 | Pass 2026-11-30 |
+| FE-APP-02 | The check still pending after 4 s | Explains that the server is waking up (F-05) | P2 | Pass 2026-11-30 |
 
 ### 3.2 Base components
 
