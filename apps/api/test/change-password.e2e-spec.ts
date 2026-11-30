@@ -131,4 +131,41 @@ describe('Change password (e2e)', () => {
     // carry the password itself.
     expect(sent[0]?.text).not.toContain(NEW);
   });
+
+  it('API-AUTH-33 the same password as the current one is refused, with no side effects', async () => {
+    // F-09: it used to succeed, rewrite the hash (new salt), sign every other
+    // device out and email a "password changed" alert, for no change at all.
+    const { cookie: deviceA } = await signUp(app, { email: EMAIL, password: OLD });
+    const deviceB = cookieFrom(await login(OLD).expect(200));
+    const [{ password_hash: before }] = await dataSource.query(
+      'SELECT password_hash FROM users WHERE email = $1',
+      [EMAIL],
+    );
+    mailer.clear();
+
+    const res = await change(deviceA, { currentPassword: OLD, newPassword: OLD }).expect(400);
+
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(res.body.error.fields.newPassword).toMatch(/different/i);
+    const [{ password_hash: after }] = await dataSource.query(
+      'SELECT password_hash FROM users WHERE email = $1',
+      [EMAIL],
+    );
+    expect(after).toBe(before);
+    await me(deviceB).expect(200);
+    expect(mailer.to(EMAIL)).toHaveLength(0);
+  });
+
+  it('API-AUTH-33 a wrong current password is reported first, even if new equals it', async () => {
+    // So the "same password" message can never confirm a guess.
+    const { cookie } = await signUp(app, { email: EMAIL, password: OLD });
+
+    const res = await change(cookie, {
+      currentPassword: 'Guess1234',
+      newPassword: 'Guess1234',
+    }).expect(400);
+
+    expect(res.body.error.fields.currentPassword).toBeDefined();
+    expect(res.body.error.fields.newPassword).toBeUndefined();
+  });
 });

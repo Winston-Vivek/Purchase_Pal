@@ -243,6 +243,16 @@ describe('Settings', () => {
       expect(wrapper.text()).toMatch(/do not match/i);
     });
 
+    it('FE-PAGE-62 a new password equal to the current one is caught before sending', async () => {
+      // F-09: saves a request that would only be refused.
+      const wrapper = page();
+
+      await fill(wrapper, 'Passw0rd1', 'Passw0rd1');
+
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(wrapper.text()).toMatch(/different from your current/i);
+    });
+
     it('FE-PAGE-53 a refused current password lands on its own field', async () => {
       const wrapper = page();
 
