@@ -131,6 +131,9 @@ All requests use `/api/v1`. "Signed in as A" = A's auth cookie. Errors must use 
 | API-REM-06 | Two users with deadlines | Each gets only their own; neither name appears in the other's email | P0 | Pass 2026-11-02 |
 | API-REM-07 | A deadline whose date is changed afterwards | May be reminded again — it is a different deadline | P1 | Pass 2026-11-02 |
 | API-REM-08 | A user with nothing due | No email at all, rather than an empty one | P1 | Pass 2026-11-02 |
+| API-REM-09 | The mail provider refuses the digest | Nothing is marked sent; the next run delivers the same deadlines (F-03) | P0 | Pass 2026-11-30 |
+| API-REM-10 | One user's send fails | Every other user still gets their digest in the same run (F-03) | P0 | Pass 2026-11-30 |
+| API-REM-11 | The mailer throws | The job finishes; that user's reminder is retried next run (F-03) | P0 | Pass 2026-11-30 |
 | API-THR-01 | Repeated `POST /auth/forgot-password` | Refused with 429 past the limit; the error shape is still `{ error: { code, message } }` | P0 | Pass 2026-11-02 |
 | API-THR-02 | Repeated failed logins | Refused with 429 past the limit | P0 | Pass 2026-11-02 |
 | API-THR-03 | Ordinary reads under the same session | Not throttled by the auth limits — a normal session must not be punished for someone else's brute force | P0 | Pass 2026-11-02 |

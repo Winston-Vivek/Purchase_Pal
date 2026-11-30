@@ -36,9 +36,10 @@ export class SmtpMailer implements Mailer {
    *
    * Sending is best-effort: a password reset that 500s because SMTP is down
    * tells an attacker something useful and the user something false. The
-   * failure is logged, and the daily job retries on its next run.
+   * failure is logged and reported as `false`, so the daily job can retry
+   * on its next run.
    */
-  async send(mail: Mail): Promise<void> {
+  async send(mail: Mail): Promise<boolean> {
     try {
       await this.transport.sendMail({
         from: this.from,
@@ -47,10 +48,12 @@ export class SmtpMailer implements Mailer {
         text: mail.text,
         html: mail.html,
       });
+      return true;
     } catch (error) {
       this.logger.error(
         `Could not send "${mail.subject}": ${error instanceof Error ? error.message : 'unknown'}`,
       );
+      return false;
     }
   }
 }

@@ -11,6 +11,7 @@ import {
   MinLength,
   ValidationOptions,
   registerDecorator,
+  ValidateIf,
   validateSync,
 } from 'class-validator';
 
@@ -179,8 +180,11 @@ export class EnvironmentVariables {
   MAIL_DRIVER: MailDriver = MailDriver.Smtp;
 
   /** Required only when MAIL_DRIVER is brevo-api. Brevo's REST key, which is
-   *  the `xkeysib-` one — not the SMTP key. */
+   *  the `xkeysib-` one — not the SMTP key. Checked at boot (F-03): without
+   *  it the app used to start normally and then drop every email. */
   @IsString()
+  @ValidateIf((env: EnvironmentVariables) => env.MAIL_DRIVER === MailDriver.BrevoApi)
+  @IsNotEmpty({ message: 'BREVO_API_KEY is required when MAIL_DRIVER is brevo-api' })
   BREVO_API_KEY: string = '';
 
   @IsString()

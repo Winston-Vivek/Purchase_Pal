@@ -10,8 +10,8 @@ name: CI
 on:
   push:
     branches: [main, master]
+  # Every pull request, whatever its base, so stacked PRs are tested too.
   pull_request:
-    branches: [main, master]
 
 # A new push supersedes an in-flight run on the same ref.
 concurrency:
@@ -47,6 +47,14 @@ jobs:
       WEB_ORIGIN: http://localhost:5173
       APP_TIMEZONE: Asia/Kolkata
       UPLOAD_DIR: ./var/uploads-ci
+      # The suite signs in hundreds of times from one address. Without this
+      # the production default (5 a minute) applied and the e2e job failed
+      # with 429s on every push since 2026-11-02 (F-25).
+      # throttling.e2e-spec.ts sets low limits for the cases that prove them.
+      THROTTLE_AUTH_LIMIT: '100000'
+      # Read by cron-endpoint.e2e-spec.ts. Test-only, like JWT_SECRET above;
+      # without it the cron suite failed in CI (F-25).
+      CRON_SECRET: ci-only-cron-secret
 
     defaults:
       run:
@@ -54,6 +62,10 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history: the phase gates check that each area's test commit
+          # came before its implementation ("red-then-green visible in git log").
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -100,8 +112,12 @@ jobs:
       # Re-runs the gate of every phase already marked "passed" in
       # gates/phases.json. A change that breaks a signed-off phase fails here,
       # even when the work in flight belongs to a later one.
+      # The day 5 and day 6 gates re-run the web app's lint, typecheck and
+      # tests, so its dependencies must be installed here too; this job only
+      # installed the API's. Never noticed before: the e2e step above always
+      # failed first (F-25).
       - name: Phase gates — regression check
-        run: node ../../gates/run-gate.mjs --ci
+        run: npm ci --prefix ../web && node ../../gates/run-gate.mjs --ci
         env:
           DATABASE_URL: postgresql://proofly:proofly@localhost:5434/proofly_test?schema=public
 

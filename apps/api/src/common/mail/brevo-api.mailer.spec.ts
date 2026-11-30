@@ -90,17 +90,23 @@ describe('BrevoApiMailer', () => {
       text: () => Promise.resolve('{"message":"sender not valid"}'),
     });
 
-    await expect(new BrevoApiMailer(config()).send(mail)).resolves.toBeUndefined();
+    // F-03: still never throws, but now says it failed, so a caller that
+    // must retry (the reminder job) can tell.
+    await expect(new BrevoApiMailer(config()).send(mail)).resolves.toBe(false);
   });
 
-  it('does not throw when the network fails outright', async () => {
+  it('does not throw when the network fails outright, and reports the failure', async () => {
     fetchMock.mockRejectedValue(new Error('getaddrinfo ENOTFOUND'));
 
-    await expect(new BrevoApiMailer(config()).send(mail)).resolves.toBeUndefined();
+    await expect(new BrevoApiMailer(config()).send(mail)).resolves.toBe(false);
+  });
+
+  it('reports success when Brevo accepts the message', async () => {
+    await expect(new BrevoApiMailer(config()).send(mail)).resolves.toBe(true);
   });
 
   it('sends nothing, rather than an unauthenticated call, with no API key', async () => {
-    await new BrevoApiMailer(config({ BREVO_API_KEY: '' })).send(mail);
+    await expect(new BrevoApiMailer(config({ BREVO_API_KEY: '' })).send(mail)).resolves.toBe(false);
 
     expect(fetchMock).not.toHaveBeenCalled();
   });

@@ -8,7 +8,13 @@ export interface Mail {
 }
 
 export interface Mailer {
-  send(mail: Mail): Promise<void>;
+  /**
+   * Never throws. Resolves `true` when the provider accepted the message and
+   * `false` when it did not. Most callers send best-effort and can ignore the
+   * result; the reminder job cannot, because a reminder it fails to send
+   * must be retried, not marked as sent (F-03).
+   */
+  send(mail: Mail): Promise<boolean>;
 }
 
 /**

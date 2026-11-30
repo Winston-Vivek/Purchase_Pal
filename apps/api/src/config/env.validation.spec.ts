@@ -47,7 +47,19 @@ describe('validateEnv', () => {
     });
 
     it("accepts 'brevo-api', for hosts that block outbound SMTP", () => {
-      expect(validateEnv({ ...valid, MAIL_DRIVER: 'brevo-api' }).MAIL_DRIVER).toBe('brevo-api');
+      expect(
+        validateEnv({ ...valid, MAIL_DRIVER: 'brevo-api', BREVO_API_KEY: 'xkeysib-test' })
+          .MAIL_DRIVER,
+      ).toBe('brevo-api');
+    });
+
+    // F-03: a missing key used to boot fine and then drop every email silently.
+    it('refuses brevo-api with no BREVO_API_KEY, instead of booting and sending nothing', () => {
+      expect(() => validateEnv({ ...valid, MAIL_DRIVER: 'brevo-api' })).toThrow(/BREVO_API_KEY/);
+    });
+
+    it('does not ask for BREVO_API_KEY when the driver is smtp', () => {
+      expect(validateEnv({ ...valid, MAIL_DRIVER: 'smtp' }).BREVO_API_KEY).toBe('');
     });
 
     it('refuses a transport that does not exist, rather than falling back', () => {

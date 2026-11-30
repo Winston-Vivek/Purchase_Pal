@@ -47,15 +47,15 @@ export class BrevoApiMailer implements Mailer {
    * Never throws — the same contract SmtpMailer keeps, and for the same
    * reason: a password reset that 500s because the provider is down tells an
    * attacker something true and the user something false. The failure is
-   * logged, and the daily job retries on its next run.
+   * logged and reported as `false`, so the daily job can retry on its next run.
    */
-  async send(mail: Mail): Promise<void> {
+  async send(mail: Mail): Promise<boolean> {
     // No key means no call. Sending an unauthenticated request would only earn
     // a 401, and logging that every time hides the real problem: it is not
     // configured.
     if (this.apiKey === '') {
       this.logger.error(`Not sending "${mail.subject}": BREVO_API_KEY is not set`);
-      return;
+      return false;
     }
 
     try {
@@ -83,11 +83,14 @@ export class BrevoApiMailer implements Mailer {
         this.logger.error(
           `Brevo refused "${mail.subject}" (HTTP ${response.status}): ${detail.slice(0, 300)}`,
         );
+        return false;
       }
+      return true;
     } catch (error) {
       this.logger.error(
         `Could not send "${mail.subject}": ${error instanceof Error ? error.message : 'unknown'}`,
       );
+      return false;
     }
   }
 }
