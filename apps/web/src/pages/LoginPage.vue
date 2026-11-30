@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { Eye, EyeOff } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
-import { ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import AuthCard from '../components/AuthCard.vue';
 import BaseButton from '../components/BaseButton.vue';
 import BaseInput from '../components/BaseInput.vue';
 import { resolveRedirect } from '../router';
 import { useAuthStore } from '../stores/auth';
+import { warmUp } from '../api/warmup';
 
 const auth = useAuthStore();
 const { error, loading } = storeToRefs(auth);
@@ -28,6 +29,9 @@ async function submit(): Promise<void> {
     await router.push(resolveRedirect(route.query));
   }
 }
+
+// Wake a sleeping API host while the visitor types (off unless VITE_WARMUP_PING=true).
+onMounted(warmUp);
 </script>
 
 <template>
