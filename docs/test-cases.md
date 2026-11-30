@@ -120,6 +120,7 @@ All requests use `/api/v1`. "Signed in as A" = A's auth cookie. Errors must use 
 | API-AUTH-30 | A copy of the cookie, used after logout | 401: logout revokes the token on the server (F-14) | P2 | Pass 2026-11-30 |
 | API-AUTH-31 | Logout on one device | Other devices stay signed in (F-14) | P2 | Pass 2026-11-30 |
 | API-AUTH-32 | Logout with no cookie or a bad one | Still 204 (F-14) | P2 | Pass 2026-11-30 |
+| API-AUTH-33 | Change password with new = current | 400 `fields.newPassword`; hash unchanged, other devices still signed in, no email; a wrong current password is still reported first (F-09) | P2 | Pass 2026-11-30 |
 | API-USR-01 | `PATCH /users/me` with a name | 200; the new name comes back and is on `/auth/me` | P1 | Pass 2026-11-02 |
 | API-USR-02 | `POST /users/me/email` (BR-15) | 202; the link goes to the NEW address, and the OLD one is told a change was asked for | P0 | Pass 2026-11-02 |
 | API-USR-03 | The address is not changed until the link is opened | `/auth/me` still shows the old address; the old one still signs in | P0 | Pass 2026-11-02 |
@@ -413,6 +414,7 @@ Fixture for A (today 2026-10-27), matching the design mockups:
 | FE-PAGE-59 | My purchases | Service column | Shows whichever of the last service and the next one due is nearer to today; "No service" when neither exists | P1 | Pass 2026-11-02 |
 | FE-PAGE-60 | Details | Receipt list | An image receipt shows a thumbnail of itself; a PDF shows a file mark, never a broken image | P1 | Pass 2026-11-02 |
 | FE-PAGE-61 | Settings | Email reminders toggle (BR-16) | Saved with the windows; off means no daily email | P1 | Pass 2026-11-02 |
+| FE-PAGE-62 | Settings | New password equal to the current one | Inline error on the new-password field; nothing is sent (F-09) | P2 | Pass 2026-11-30 |
 
 ---
 

@@ -36,6 +36,17 @@ export class PasswordChangeService {
       });
     }
 
+    // F-09. Checked after the current password, so this message can never
+    // confirm a guess. A "change" to the same password used to rewrite the
+    // hash (new salt), sign out every other device and send a security alert.
+    if (newPassword === currentPassword) {
+      throw new BadRequestException({
+        code: 'VALIDATION_ERROR',
+        message: 'Choose a password different from your current one',
+        fields: { newPassword: 'Choose a password different from your current one' },
+      });
+    }
+
     const rounds = this.config.getOrThrow<number>('BCRYPT_ROUNDS');
     const passwordHash = await bcrypt.hash(newPassword, rounds);
 

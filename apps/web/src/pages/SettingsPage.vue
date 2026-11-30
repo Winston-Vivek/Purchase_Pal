@@ -62,6 +62,12 @@ async function changePassword(): Promise<void> {
     return;
   }
 
+  // F-09. The server refuses this too; checking here saves the request.
+  if (newPassword.value === currentPassword.value) {
+    passwordFields.value = { newPassword: 'Choose a password different from your current one' };
+    return;
+  }
+
   changingPassword.value = true;
   try {
     await api('/auth/password', {
