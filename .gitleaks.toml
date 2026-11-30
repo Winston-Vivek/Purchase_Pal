@@ -22,4 +22,6 @@ keywords = ["xkeysib-"]
 
 [allowlist]
 description = "Placeholders and test-only values documented as such"
-paths = ['''(^|/)\.env(\.test)?\.example$''', '''(^|/)review/''']
+# Spec files hold fake credentials by design (e.g. reset(token, 'Passw0rd1')),
+# which the generic-api-key rule mistakes for keys.
+paths = ['''(^|/)\.env(\.test)?\.example$''', '''(^|/)review/''', '''\.(e2e-)?spec\.ts$''']
