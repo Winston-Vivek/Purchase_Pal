@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsNumber, IsOptional, IsString, Length, Matches, MaxLength, Min } from 'class-validator';
 import { ISO_DATE } from '../../purchases/dto/create-purchase.dto';
+import { MaxAmount, NotBlank } from '../../common/validation/validators';
 
 const DATE_FORMAT = { message: 'Use the date format YYYY-MM-DD' };
 
@@ -17,6 +18,7 @@ export class CreateServiceRecordDto {
   @ApiProperty({ example: 'Replaced the cooling fan', maxLength: 500 })
   @IsString()
   @Length(1, 500)
+  @NotBlank()
   description!: string;
 
   @ApiPropertyOptional({ example: 'Croma Service Centre', maxLength: 120 })
@@ -30,6 +32,7 @@ export class CreateServiceRecordDto {
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 }, { message: 'Use at most 2 decimal places' })
   @Min(0, { message: 'Must be 0 or more' })
+  @MaxAmount()
   cost?: number;
 
   /** BR-12: on or after serviceDate. The cross-field rule lives in the

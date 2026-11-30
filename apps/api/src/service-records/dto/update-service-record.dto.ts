@@ -2,6 +2,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsNumber, IsOptional, IsString, Length, Matches, MaxLength, Min } from 'class-validator';
 import { ISO_DATE } from '../../purchases/dto/create-purchase.dto';
+import { IsOptionalNotNull, MaxAmount, NotBlank } from '../../common/validation/validators';
 
 const DATE_FORMAT = { message: 'Use the date format YYYY-MM-DD' };
 
@@ -9,7 +10,7 @@ const DATE_FORMAT = { message: 'Use the date format YYYY-MM-DD' };
  *  "clear this", which making the store fields optional does not express. */
 export class UpdateServiceRecordDto {
   @ApiPropertyOptional()
-  @IsOptional()
+  @IsOptionalNotNull()
   @IsString()
   @Matches(ISO_DATE, DATE_FORMAT)
   serviceDate?: string;
@@ -22,9 +23,10 @@ export class UpdateServiceRecordDto {
   nextServiceDate?: string | null;
 
   @ApiPropertyOptional({ maxLength: 500 })
-  @IsOptional()
+  @IsOptionalNotNull()
   @IsString()
   @Length(1, 500)
+  @NotBlank()
   description?: string;
 
   @ApiPropertyOptional({ maxLength: 120 })
@@ -38,6 +40,7 @@ export class UpdateServiceRecordDto {
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 }, { message: 'Use at most 2 decimal places' })
   @Min(0, { message: 'Must be 0 or more' })
+  @MaxAmount()
   cost?: number | null;
 
   @ApiPropertyOptional({ maxLength: 1000 })

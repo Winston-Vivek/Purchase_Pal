@@ -85,7 +85,19 @@ export class ServiceRecordsService {
   private assertNextService(nextServiceDate: string | null, serviceDate: string): void {
     if (nextServiceDate === null) return;
 
-    this.dates.parseIsoDate(nextServiceDate);
+    // An impossible date (2027-02-30) is a field error, not a 500 (F-12).
+    try {
+      this.dates.parseIsoDate(nextServiceDate);
+    } catch (error) {
+      if (error instanceof InvalidDateError) {
+        throw new BadRequestException({
+          code: ErrorCode.VALIDATION_ERROR,
+          message: 'Invalid input',
+          fields: { nextServiceDate: 'Enter a date that exists, as YYYY-MM-DD' },
+        });
+      }
+      throw error;
+    }
 
     if (nextServiceDate < serviceDate) {
       throw new BadRequestException({

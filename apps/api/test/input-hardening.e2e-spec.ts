@@ -33,7 +33,12 @@ describe('Input hardening (e2e)', () => {
     const purchase = await request(app.getHttpServer())
       .post('/api/v1/purchases')
       .set('Cookie', cookie)
-      .send({ productName: 'Laptop', category: 'ELECTRONICS', purchaseDate: '2026-10-01', price: 50000 })
+      .send({
+        productName: 'Laptop',
+        category: 'ELECTRONICS',
+        purchaseDate: '2026-10-01',
+        price: 50000,
+      })
       .expect(201);
     purchaseId = purchase.body.id;
     const service = await request(app.getHttpServer())
@@ -50,7 +55,10 @@ describe('Input hardening (e2e)', () => {
 
   const http = () => request(app.getHttpServer());
 
-  const expectFieldError = (body: { error: { code: string; fields?: Record<string, string> } }, field: string) => {
+  const expectFieldError = (
+    body: { error: { code: string; fields?: Record<string, string> } },
+    field: string,
+  ) => {
     expect(body.error.code).toBe('VALIDATION_ERROR');
     expect(body.error.fields?.[field]).toEqual(expect.any(String));
   };
@@ -88,7 +96,11 @@ describe('Input hardening (e2e)', () => {
   });
 
   it('API-VAL-04 PATCH /users/me with name: null is 400', async () => {
-    const res = await http().patch('/api/v1/users/me').set('Cookie', cookie).send({ name: null }).expect(400);
+    const res = await http()
+      .patch('/api/v1/users/me')
+      .set('Cookie', cookie)
+      .send({ name: null })
+      .expect(400);
     expectFieldError(res.body, 'name');
   });
 
@@ -188,7 +200,11 @@ describe('Input hardening (e2e)', () => {
       .expect(400);
     expectFieldError(purchase.body, 'productName');
 
-    const profile = await http().patch('/api/v1/users/me').set('Cookie', cookie).send({ name: '   ' }).expect(400);
+    const profile = await http()
+      .patch('/api/v1/users/me')
+      .set('Cookie', cookie)
+      .send({ name: '   ' })
+      .expect(400);
     expectFieldError(profile.body, 'name');
   });
 });

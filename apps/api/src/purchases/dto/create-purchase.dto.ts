@@ -14,6 +14,7 @@ import {
   Min,
 } from 'class-validator';
 import { Category } from '../purchase.entity';
+import { MaxAmount, NotBlank } from '../../common/validation/validators';
 
 /** Shape only. Whether the date exists, and the cross-field rules, are checked
  *  in PurchasesService against DatesService — one place for date truth. */
@@ -24,6 +25,7 @@ export class CreatePurchaseDto {
   @ApiProperty({ example: 'AirPods Pro (2nd generation)', maxLength: 120 })
   @IsString()
   @Length(1, 120)
+  @NotBlank()
   productName!: string;
 
   @ApiProperty({ enum: Category, example: Category.ELECTRONICS })
@@ -45,6 +47,7 @@ export class CreatePurchaseDto {
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 }, { message: 'Use at most 2 decimal places' })
   @Min(0, { message: 'Must be 0 or more' })
+  @MaxAmount()
   price!: number;
 
   @ApiPropertyOptional({ example: 'INR', default: 'INR', description: 'ISO 4217 code' })

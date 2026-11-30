@@ -2,11 +2,19 @@ import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/co
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
+import { QueryFailedError } from 'typeorm';
 import { User } from '../users/user.entity';
 import { UsersService } from '../users/users.service';
 import { SIGN_IN_FAILED } from './auth.constants';
 import { RegisterDto } from './dto/register.dto';
 import { passwordFingerprint } from './password-fingerprint';
+
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    error instanceof QueryFailedError &&
+    (error.driverError as { code?: string } | undefined)?.code === '23505'
+  );
+}
 
 @Injectable()
 export class AuthService {
@@ -44,7 +52,17 @@ export class AuthService {
       this.config.getOrThrow<number>('BCRYPT_ROUNDS'),
     );
 
-    return this.users.create({ name: dto.name, email, passwordHash });
+    try {
+      return await this.users.create({ name: dto.name, email, passwordHash });
+    } catch (error) {
+      // Two registrations of one address at the same moment both pass the
+      // check above; the unique index decides, and the loser gets the same
+      // answer as if it had arrived second (F-12).
+      if (isUniqueViolation(error)) {
+        throw new ConflictException('That email address is already registered');
+      }
+      throw error;
+    }
   }
 
   /** One exception, one message, whichever half of the credentials is wrong. */
