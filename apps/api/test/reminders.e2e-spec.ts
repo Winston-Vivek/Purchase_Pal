@@ -168,4 +168,55 @@ describe('Deadline reminders (e2e)', () => {
 
     expect(mailer.sent).toHaveLength(0);
   });
+
+  // ---- F-03: a failed send must not burn the reminder -----------------------
+
+  it('API-REM-09 a send that fails is retried by the next run, not lost', async () => {
+    const { cookie } = await signUp(app, { email: EMAIL });
+    await closingSoon(cookie).expect(201);
+    mailer.clear();
+
+    mailer.failFor(EMAIL);
+    const first = await reminders.sendDue();
+    expect(first).toEqual({ users: 0, reminders: 0 });
+    expect(mailer.to(EMAIL)).toHaveLength(0);
+
+    mailer.recover();
+    await reminders.sendDue();
+
+    const sent = mailer.to(EMAIL);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.text).toContain('AirPods Pro');
+  });
+
+  it("API-REM-10 one user's failed send does not stop another user's reminder", async () => {
+    const other = 'grace@test.dev';
+    const a = await signUp(app, { email: EMAIL });
+    const b = await signUp(app, { email: other });
+    await closingSoon(a.cookie).expect(201);
+    await closingSoon(b.cookie, 'Kindle').expect(201);
+    mailer.clear();
+
+    mailer.failFor(EMAIL);
+    await reminders.sendDue();
+
+    expect(mailer.to(other)).toHaveLength(1);
+    expect(mailer.to(EMAIL)).toHaveLength(0);
+  });
+
+  it('API-REM-11 a mailer that throws is treated as a failed send, not a crashed job', async () => {
+    const other = 'grace@test.dev';
+    const a = await signUp(app, { email: EMAIL });
+    const b = await signUp(app, { email: other });
+    await closingSoon(a.cookie).expect(201);
+    await closingSoon(b.cookie, 'Kindle').expect(201);
+    mailer.clear();
+
+    mailer.throwFor(EMAIL);
+    await expect(reminders.sendDue()).resolves.toEqual({ users: 1, reminders: 1 });
+
+    mailer.recover();
+    await reminders.sendDue();
+    expect(mailer.to(EMAIL)).toHaveLength(1);
+  });
 });
