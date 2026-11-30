@@ -108,8 +108,12 @@ jobs:
       # Re-runs the gate of every phase already marked "passed" in
       # gates/phases.json. A change that breaks a signed-off phase fails here,
       # even when the work in flight belongs to a later one.
+      # The day 5 and day 6 gates re-run the web app's lint, typecheck and
+      # tests, so its dependencies must be installed here too; this job only
+      # installed the API's. Never noticed before: the e2e step above always
+      # failed first (F-25).
       - name: Phase gates — regression check
-        run: node ../../gates/run-gate.mjs --ci
+        run: npm ci --prefix ../web && node ../../gates/run-gate.mjs --ci
         env:
           DATABASE_URL: postgresql://proofly:proofly@localhost:5434/proofly_test?schema=public
 
