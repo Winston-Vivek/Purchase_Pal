@@ -75,9 +75,9 @@ describe('Profile and email confirmation', () => {
       await wrapper.get('[data-testid="email-form"]').trigger('submit');
       await flushPromises();
 
-      expect(JSON.parse(String((fetchMock.mock.calls[0] as [string, RequestInit])[1].body))).toEqual(
-        { email: 'ada.king@test.dev', currentPassword: 'Passw0rd1' },
-      );
+      expect(
+        JSON.parse(String((fetchMock.mock.calls[0] as [string, RequestInit])[1].body)),
+      ).toEqual({ email: 'ada.king@test.dev', currentPassword: 'Passw0rd1' });
 
       const pending = wrapper.get('[data-testid="email-pending"]').text();
       expect(pending).toContain('ada.king@test.dev');
@@ -120,6 +120,40 @@ describe('Profile and email confirmation', () => {
       expect(url).toBe('/api/v1/users/me/email/confirm');
       expect(JSON.parse(String(init.body))).toEqual({ token: 'abc123' });
       expect(wrapper.find('[data-testid="confirmed"]').exists()).toBe(true);
+    });
+
+    it('FE-PAGE-59 a confirmed change forgets the old session, so "Go to sign in" opens sign-in', async () => {
+      // F-07: the store still held the old account, so the router bounced
+      // /login to the dashboard and showed the old address.
+      route.query = { token: 'abc123' };
+      fetchMock.mockResolvedValueOnce(new Response(null, { status: 200 }));
+
+      const wrapper = page();
+      await flushPromises();
+
+      const auth = useAuthStore();
+      expect(auth.user).toBeNull();
+      expect(auth.isAuthenticated).toBe(false);
+      // Known, not unknown: the guard must not go and ask the server again.
+      expect(auth.resolved).toBe(true);
+      expect(wrapper.get('[data-testid="confirmed"]').text()).toMatch(/sign in again/i);
+    });
+
+    it('FE-PAGE-59 a failed confirmation leaves the session alone', async () => {
+      route.query = { token: 'stale' };
+      fetchMock.mockResolvedValueOnce(
+        json(400, {
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'That confirmation link is no longer valid.',
+          },
+        }),
+      );
+
+      page();
+      await flushPromises();
+
+      expect(useAuthStore().user?.email).toBe('ada@test.dev');
     });
 
     it('FE-PAGE-58 a spent link says so, in the words the server used', async () => {

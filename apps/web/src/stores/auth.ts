@@ -21,8 +21,10 @@ export const useAuthStore = defineStore('auth', () => {
 
   const isAuthenticated = computed(() => user.value !== null);
 
+  /** Signed out, and known to be: the guard need not ask the server again. */
   function clear(): void {
     user.value = null;
+    resolved.value = true;
   }
 
   function message(failure: unknown): string {
