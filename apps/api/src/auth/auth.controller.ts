@@ -4,7 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { CookieOptions, Response } from 'express';
 import { User } from '../users/user.entity';
 import { UserResponse, toUserResponse } from '../users/user-response';
-import { AuthThrottleGuard } from './auth-throttle.guard';
+import { AuthThrottleGuard, UserThrottleGuard } from './auth-throttle.guard';
 import { authCookieOptions } from './auth-cookie';
 import { AUTH_COOKIE } from './auth.constants';
 import { AuthService } from './auth.service';
@@ -119,6 +119,7 @@ export class AuthController {
    * token signed under the old one, including the one that made this request.
    * Without it the user is signed out by their own action.
    */
+  @UseGuards(UserThrottleGuard)
   @Patch('password')
   @HttpCode(200)
   @ApiOperation({ summary: 'Change your password' })

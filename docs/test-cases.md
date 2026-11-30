@@ -137,6 +137,11 @@ All requests use `/api/v1`. "Signed in as A" = A's auth cookie. Errors must use 
 | API-THR-01 | Repeated `POST /auth/forgot-password` | Refused with 429 past the limit; the error shape is still `{ error: { code, message } }` | P0 | Pass 2026-11-02 |
 | API-THR-02 | Repeated failed logins | Refused with 429 past the limit | P0 | Pass 2026-11-02 |
 | API-THR-03 | Ordinary reads under the same session | Not throttled by the auth limits — a normal session must not be punished for someone else's brute force | P0 | Pass 2026-11-02 |
+| API-THR-04 | Two clients behind a trusted proxy (`TRUST_PROXY_HOPS`) | Separate buckets: one client's failures never block another's sign-in (F-01) | P0 | Pass 2026-11-30 |
+| API-THR-05 | Forged left-hand `X-Forwarded-For` entries | Do not reset the count; only proxy-added hops are trusted (F-01) | P0 | Pass 2026-11-30 |
+| API-THR-06 | Failed logins to one account from many addresses | Refused after the per-account limit, case-insensitive (F-01) | P0 | Pass 2026-11-30 |
+| API-THR-07 | Wrong current password on change-password, repeated | 429 after the per-user limit; other users unaffected (F-10) | P1 | Pass 2026-11-30 |
+| API-THR-08 | Wrong current password on change-email, repeated | 429 after the per-user limit (F-10) | P1 | Pass 2026-11-30 |
 | API-CRON-01 | `POST /internal/reminders/run` with the right secret | 200; the digests go out and the counts come back | P0 | Pass 2026-11-02 |
 | API-CRON-02 | No secret, or the wrong one | 401; nothing sent | P0 | Pass 2026-11-02 |
 | API-CRON-03 | `CRON_SECRET` not configured at all | 401 — it fails closed, rather than becoming open to everyone | P0 | Pass 2026-11-02 |

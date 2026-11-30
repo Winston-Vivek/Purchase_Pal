@@ -165,6 +165,51 @@ export class EnvironmentVariables {
   THROTTLE_AUTH_TTL: number = 60;
 
   /**
+   * Per-account ceiling on login, register and forgot-password, keyed by the
+   * email in the body (F-01). The per-address limit alone lets a botnet guess
+   * one account's password from many addresses, and behind a proxy it was
+   * the only thing counted at all.
+   */
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  THROTTLE_ACCOUNT_LIMIT: number = 10;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  THROTTLE_ACCOUNT_TTL: number = 900;
+
+  /**
+   * Per-user ceiling on the signed-in routes that check the current password:
+   * change-password and change-email (F-10). Without it, anyone holding a
+   * session could guess the password without limit and take the account over.
+   */
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  THROTTLE_USER_LIMIT: number = 5;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  THROTTLE_USER_TTL: number = 900;
+
+  /**
+   * How many reverse proxies sit in front of the API, so Express can find the
+   * real client address in X-Forwarded-For (F-01). 0 means none: req.ip is
+   * the connecting socket. Never "true": that trusts the left-most entry,
+   * which the caller writes. Behind Vercel's rewrite to Render this is 2
+   * (Vercel, then Render's load balancer); measure it once if the hosting
+   * changes.
+   */
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(5)
+  TRUST_PROXY_HOPS: number = 0;
+
+  /**
    * Shared with whatever calls the reminder endpoint. Empty means the
    * endpoint refuses everyone, which is the right default: a missing secret
    * must not become an open door.

@@ -47,6 +47,13 @@ jobs:
       WEB_ORIGIN: http://localhost:5173
       APP_TIMEZONE: Asia/Kolkata
       UPLOAD_DIR: ./var/uploads-ci
+      # The suite signs in hundreds of times from one address. Without these
+      # the production defaults applied and the e2e job failed with 429s on
+      # every push since 2026-11-02. throttling.e2e-spec.ts sets low limits
+      # for the cases that prove the limits work.
+      THROTTLE_AUTH_LIMIT: '100000'
+      THROTTLE_ACCOUNT_LIMIT: '100000'
+      THROTTLE_USER_LIMIT: '100000'
 
     defaults:
       run:

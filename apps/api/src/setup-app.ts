@@ -13,8 +13,25 @@ import { validationExceptionFactory } from './common/errors/validation-exception
  * application that nobody ships — the prefix, the validation rules or the
  * cookie parsing could all differ without a single test turning red.
  */
+/**
+ * Tells Express how many proxies to trust when reading X-Forwarded-For.
+ *
+ * A hop count, never `true`: `true` trusts the left-most entry, which any
+ * caller can write, so a fresh fake address per request would get a fresh
+ * rate-limit bucket. With a count, only entries added by our own proxies are
+ * believed.
+ */
+export function applyTrustProxy(app: INestApplication, hops: number): void {
+  const express = app.getHttpAdapter().getInstance() as { set(key: string, value: unknown): void };
+  express.set('trust proxy', hops > 0 ? hops : false);
+}
+
 export function setupApp(app: INestApplication): INestApplication {
   const config = app.get(ConfigService);
+
+  // F-01: behind a proxy, req.ip is the proxy unless Express is told how many
+  // hops to skip. Without this every user shared one rate-limit bucket.
+  applyTrustProxy(app, config.get<number>('TRUST_PROXY_HOPS') ?? 0);
 
   // requirements §9: every route lives under /api/v1.
   app.setGlobalPrefix('api/v1');

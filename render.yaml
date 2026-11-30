@@ -99,3 +99,16 @@ services:
         value: 5
       - key: THROTTLE_AUTH_TTL
         value: 60
+      # Per account and per signed-in user (F-01, F-10).
+      - key: THROTTLE_ACCOUNT_LIMIT
+        value: 10
+      - key: THROTTLE_ACCOUNT_TTL
+        value: 900
+      - key: THROTTLE_USER_LIMIT
+        value: 5
+      - key: THROTTLE_USER_TTL
+        value: 900
+      # Browser -> Vercel rewrite -> Render load balancer -> app. Without this
+      # req.ip is the proxy and every user shares one rate-limit bucket (F-01).
+      - key: TRUST_PROXY_HOPS
+        value: 2

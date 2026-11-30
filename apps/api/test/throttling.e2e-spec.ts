@@ -31,13 +31,11 @@ describe('Rate limiting (e2e)', () => {
    */
   beforeEach(async () => {
     ({ app, dataSource } = await createTestApp((builder) =>
-      builder
-        .overrideProvider(THROTTLER_OPTIONS)
-        .useValue([
-          { name: 'auth', ttl: 60_000, limit: 3 },
-          { name: 'account', ttl: 60_000, limit: 3 },
-          { name: 'user', ttl: 60_000, limit: 3 },
-        ]),
+      builder.overrideProvider(THROTTLER_OPTIONS).useValue([
+        { name: 'auth', ttl: 60_000, limit: 3 },
+        { name: 'account', ttl: 60_000, limit: 3 },
+        { name: 'user', ttl: 60_000, limit: 3 },
+      ]),
     ));
     await truncateAll(dataSource);
   });
