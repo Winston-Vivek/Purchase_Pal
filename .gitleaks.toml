@@ -1,0 +1,27 @@
+# Secret scanning for this repository (F-23).
+#
+# Extends gitleaks' built-in rules with the one provider key they do not
+# cover: Brevo's SMTP key. A Brevo SMTP key reached the public history once
+# (commit 1d5939c, through an AI-tooling command log), and the default rules
+# did not recognise its shape.
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "brevo-smtp-key"
+description = "Brevo (Sendinblue) SMTP key"
+regex = '''xsmtpsib-[a-f0-9]{64}-[A-Za-z0-9]{16}'''
+keywords = ["xsmtpsib-"]
+
+[[rules]]
+id = "brevo-api-key"
+description = "Brevo (Sendinblue) REST API key"
+regex = '''xkeysib-[a-f0-9]{64}-[A-Za-z0-9]{16}'''
+keywords = ["xkeysib-"]
+
+[allowlist]
+description = "Placeholders and test-only values documented as such"
+# Spec files hold fake credentials by design (e.g. reset(token, 'Passw0rd1')),
+# which the generic-api-key rule mistakes for keys.
+paths = ['''(^|/)\.env(\.test)?\.example$''', '''(^|/)review/''', '''\.(e2e-)?spec\.ts$''']

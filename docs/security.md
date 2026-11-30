@@ -154,6 +154,34 @@ A bad default is worse than a crash: the crash happens on line one, the default
 surfaces as a security hole in production. `.env` is git-ignored; `.env.example`
 carries placeholders only. No secret appears in any committed file.
 
+### Leaked secrets (F-23)
+
+A Brevo SMTP key was once committed in `.ai/EVIDENCE.jsonl` (commit `1d5939c`,
+2026-11-02), captured by an AI-tooling command log, and redacted the same day
+in `5607727`. Redacting a later version does not remove it from history: the
+repository is public, so that key must be treated as known to anyone.
+
+What to do when any secret reaches a commit, in this order:
+
+1. **Revoke and replace it at the provider** (Brevo: *SMTP & API → SMTP keys*),
+   then update the host's environment. This is the fix; nothing else is.
+2. Check the provider's logs for use you did not make.
+3. Rewriting history (`git filter-repo` + force-push) is optional afterwards:
+   it cannot reach existing clones or forks.
+
+Guards now in place:
+
+- CI runs **gitleaks** over the full history on every push and pull request
+  (`.gitleaks.toml` adds rules for Brevo SMTP and API keys, which the default
+  rules miss). `.gitleaksignore` lists the old leak only so the scan keeps
+  guarding new commits; it does not make that key safe.
+- `render.yaml` holds no credential values, including usernames: `SMTP_USER`,
+  `SMTP_PASS`, `BREVO_API_KEY` and `MAIL_FROM` are `sync: false`.
+- Tooling that logs commands (such as `.ai/EVIDENCE.jsonl`) must never record
+  reads of `.env` or command output that contains one.
+- Secrets are shared through a password manager or the host's secret store,
+  never in chat or email.
+
 ---
 
 ## 7. Database

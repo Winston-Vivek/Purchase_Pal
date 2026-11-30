@@ -1,0 +1,11 @@
+# Known findings in history that the scanner should not keep failing on.
+# Each one must say why it is safe to ignore.
+
+# A real Brevo SMTP key, leaked through an AI-tooling log and redacted in
+# 5607727. Ignoring it here does NOT make it safe: the key must be revoked in
+# Brevo (docs/security.md, "Leaked secrets"). It is listed only so the scan
+# keeps guarding new commits instead of failing forever on old history.
+1d5939ca40d667bea873ea3652f80ecf7bbde606:.ai/EVIDENCE.jsonl:brevo-smtp-key:416
+
+# A test-only password literal in an e2e spec, not a credential.
+7bf7ffb3ffbac8a59d9b9a983e1434c7a4769b3b:apps/api/test/change-password.e2e-spec.ts:generic-api-key:68
